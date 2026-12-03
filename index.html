@@ -2,7 +2,7 @@
 <html lang="bn">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>InnoGix Business Suite</title>
 <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Sans:wght@300;400;500;600;700&family=Noto+Sans+Bengali:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;600&family=Playfair+Display:ital,wght@0,700;0,900;1,400&display=swap" rel="stylesheet">
 <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
@@ -2349,6 +2349,7 @@ tbody td.muted{color:var(--text3);}
       <div class="p-chip"><div class="p-dot" style="background:var(--ashik)"></div><span style="color:var(--text);font-size:12px;">ASHIKUR RAHMAN</span></div>
     </div>
   </div>
+  <div class="igx-m-only" id="igx-m-extra"><button class="btn" type="button" onclick="toggleTheme()">🌗 থিম বদলান</button><button class="btn" type="button" onclick="lockApp()">🔒 লক করুন</button></div>
 </aside>
 <!-- FIX 7: Mobile sidebar backdrop — tap to close -->
 <div class="sidebar-backdrop" id="sidebar-backdrop" onclick="closeSidebarMobile()"></div>
@@ -7370,7 +7371,7 @@ body.light #page-expense{--x-cyan:#52525B;--x-blue:#52525B}
 // ═══════════════════════════════════════════════════════════════
 
 // ⚠️ এখানে আপনার Google Apps Script Web App URL বসান (Deploy > New Deployment > Web App)
-      const API_URL = "https://script.google.com/macros/s/AKfycbyUhHkDUaJ0eQI7xZSPZ1j14ulk7-pneLTTngYLaem1MBgqweTu7-AlhmyOwpj7nKbqCQ/exec"; // ← এই URL পরিবর্তন করুন // ← এখানে আপনার Google Apps Script URL বসান
+      const API_URL = "https://script.google.com/macros/s/AKfycbwecHe7yI7cMyc3kPrnWdiVTkymFWj8-YlIfQxXwXgwjcIJ_seQwL46ooiRfjmKM-668Q/exec"; // ← এই URL পরিবর্তন করুন // ← এখানে আপনার Google Apps Script URL বসান
 
 // ─── CONNECTION STATE ────────────────────────────────────────
 let apiConnected = false;
@@ -7483,6 +7484,26 @@ function safeJSONParse(text) {
     try { return JSON.parse(text); } catch(e2) { return null; }
   }
 }
+// ⚡ ধাপ ছ: নিরাপদ পুনঃচেষ্টা — শুধু তালিকাভুক্ত "পড়া"-র অ্যাকশনে (GET; সার্ভারে কিছু বদলায় না, তাই আবার চাইলে ক্ষতি নেই)।
+// লেখা/বুকিং/ইমপোর্টে কখনোই নয় (ডুপ্লিকেট ঠেকাতে)। শুধু "সার্ভার উত্তরই দেয়নি" হলে: নেটওয়ার্ক ত্রুটি, ১৫ সে. টাইমআউট, HTTP ত্রুটি বা JSON-নয় এমন পেজ।
+// সার্ভার JSON-এ উত্তর দিলে (ok / error / AUTH) আর নয়। সর্বোচ্চ ৩ চেষ্টা; টাইমআউট ২ বার হলে থামে; অফলাইন হলে থামে।
+const IGX_RETRY_READS = new Set(['dashboard','dashBundle','sales','inventory','expenses','expense2','crm','salesmen','purchases','cashflow','partners','investors','investor_txns','activityLog','dailyTasks','ideaNotes','strategyPlans','custBundle','courBundle','tskBundle','stockMoves','prodData','warrantyGet','serialSold','serialLookup','serialList','serialSuggest','kitList','orderAudit','locations','settings']);
+window.__igxRetry = { retried: 0, gaveUp: 0, lastToast: 0 };
+async function igxRetryRead(go) {
+  const st = window.__igxRetry; let tries = 0, timeouts = 0, lastErr = null, d = null;
+  for (;;) {
+    tries++; lastErr = null; d = null;
+    try { d = await go(); } catch (e) { lastErr = e; if (e && (e.name === 'AbortError' || /timeout/i.test(String(e.message)))) timeouts++; }
+    if (d !== null && d !== undefined) return d;
+    if (tries >= 3 || timeouts >= 2 || navigator.onLine === false) break;
+    st.retried++;
+    if (Date.now() - st.lastToast > 20000) { st.lastToast = Date.now(); try { showToast('⏳ সার্ভার ধীর — আবার চেষ্টা করছি…', 'info'); } catch (e) {} }
+    await new Promise(r => setTimeout(r, tries === 1 ? 900 : 2500));
+  }
+  st.gaveUp++;
+  if (lastErr) throw lastErr;
+  return d;
+}
 async function smartFetch(url) {
   const m = String(url).match(/[?&]action=([^&]*)/); const action = m ? decodeURIComponent(m[1]) : 'dashboard';
   const go = async () => {
@@ -7491,22 +7512,123 @@ async function smartFetch(url) {
     if (d && d.code === 'AUTH') igOnAuthError(d);
     return d;
   };
-  if (igIsPublic(action) || window.__igxToken) return go();
+  const goR = IGX_RETRY_READS.has(action) ? () => igxRetryRead(go) : go;
+  if (igIsPublic(action) || window.__igxToken) return goR();
   // লগইনের আগে: একই URL-এর অনুরোধ একটাই অপেক্ষায় থাকে (লগইনের পর ঝাঁকে ঝাঁকে চলবে না)
-  if (!window.__igPendingGets[url]) window.__igPendingGets[url] = (async () => { try { await igAuthReady(); return await go(); } finally { delete window.__igPendingGets[url]; } })();
+  if (!window.__igPendingGets[url]) window.__igPendingGets[url] = (async () => { try { await igAuthReady(); return await goR(); } finally { delete window.__igPendingGets[url]; } })();
   return window.__igPendingGets[url];
 }
 async function fetchFromAPI(action, params = {}) {
   if (!API_URL || !API_URL.includes('script.google.com')) return null;
   try {
+    // গতি ধাপ গ: লগইনের পর সংরক্ষিত কপি একবারই (ঐ একটি সিঙ্ক্রোনাস ডাকে) — নেটওয়ার্ক ছাড়া
+    if (window.__igxHydNow === action) { const hd = window.__igxHydData; window.__igxHydNow = ''; window.__igxHydData = null; if (hd) return hd; }
     let url = `${API_URL}?action=${action}`;
     Object.keys(params).forEach(k => url += `&${k}=${encodeURIComponent(params[k])}`);
     const data = await smartFetch(url);
     if (!data || data.status !== 'ok') return null;
     apiConnected = true;
+    try { if (window.igxCache && window.igxCache.watch(action) && !Object.keys(params).length) window.igxCache.fresh(action, data); } catch (ce) {}
     return data;
   } catch(e) { console.error('fetchFromAPI:', e.message); return null; }
 }
+/* ═══════════════════════════════════════════════════════════════
+   ⚡ গতি ধাপ গ — এনক্রিপ্টেড স্থানীয় ক্যাশ (igxCache)
+   • অর্ডার / কাস্টমার-বান্ডেল / কুরিয়ার-বান্ডেলের শেষ তাজা কপি এই ডিভাইসে রাখে
+   • AES-GCM; চাবি = PIN + ডিভাইসের এলোমেলো salt থেকে PBKDF2 (১৫০,০০০ ধাপ); PIN বা চাবি কোথাও জমা থাকে না
+   • লগইনের সাথে সাথে সংরক্ষিত কপি পেজে বসে (ব্যানারে "সংরক্ষিত তথ্য"), পেছনে নতুন তথ্য এসে বদলে দেয়
+   • যেকোনো ত্রুটি/সমর্থন না থাকলে: নীরবে বন্ধ — আগের মতোই কাজ
+   ═══════════════════════════════════════════════════════════════ */
+(function () {
+  'use strict';
+  const ACTS = { sales: 1, custBundle: 1, courBundle: 1 }, DBN = 'igx_cache_v1', STN = 'kv', MAXAGE = 7 * 86400000, ITER = 150000;
+  const S = { key: null, partner: '', stale: {}, fresh: {}, last: {}, off: false, failed: false, timer: null, ver: 0 };
+  try { S.off = localStorage.getItem('igx_cache_off') === '1'; } catch (e) {}
+  const can = () => !S.off && !!(window.crypto && crypto.subtle && window.indexedDB);
+  const enc = new TextEncoder(), dec = new TextDecoder();
+  function idbOpen() { return new Promise((res, rej) => { const r = indexedDB.open(DBN, 1); r.onupgradeneeded = () => r.result.createObjectStore(STN); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
+  function idb(mode, fn) { return idbOpen().then(d => new Promise((res, rej) => { const tx = d.transaction(STN, mode); let rq; try { rq = fn(tx.objectStore(STN)); } catch (e) { d.close(); rej(e); return; } tx.oncomplete = () => { d.close(); res(rq && rq.result); }; tx.onerror = tx.onabort = () => { d.close(); rej(tx.error); }; })); }
+  async function deriveKey(partner, pin) {
+    let salt; const sk = 'igx_cs_' + partner;
+    try { const v = localStorage.getItem(sk); if (v) salt = Uint8Array.from(atob(v), c => c.charCodeAt(0)); } catch (e) {}
+    if (!salt || salt.length !== 16) { salt = crypto.getRandomValues(new Uint8Array(16)); try { localStorage.setItem(sk, btoa(String.fromCharCode.apply(null, salt))); } catch (e) {} }
+    const base = await crypto.subtle.importKey('raw', enc.encode('igx|' + partner + '|' + pin), 'PBKDF2', false, ['deriveKey']);
+    return crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: ITER, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+  }
+  async function put(action, json, key, partner) {
+    try { const iv = crypto.getRandomValues(new Uint8Array(12)), ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, enc.encode(json)); await idb('readwrite', s => s.put({ iv, ct, ts: Date.now(), v: 1 }, partner + ':' + action)); } catch (e) {}
+  }
+  async function get(action, key, partner) {
+    try {
+      const r = await idb('readonly', s => s.get(partner + ':' + action)); if (!r) return null;
+      if (Date.now() - r.ts > MAXAGE) { idb('readwrite', s => s.delete(partner + ':' + action)).catch(() => {}); return null; }
+      const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: r.iv }, key, r.ct);
+      const data = JSON.parse(dec.decode(pt)); return data && data.status === 'ok' ? { data, ts: r.ts } : null;
+    } catch (e) { try { idb('readwrite', s => s.delete(partner + ':' + action)).catch(() => {}); } catch (e2) {} return null; }   // PIN বদলেছে/নষ্ট → বাদ
+  }
+  // ── ব্যানার ──
+  const bn = n => String(n).replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[d]);
+  function ago(ts) { const m = Math.round((Date.now() - ts) / 60000); return m < 1 ? 'এইমাত্র' : m < 60 ? bn(m) + ' মিনিট আগের' : m < 2880 ? bn(Math.round(m / 60)) + ' ঘণ্টা আগের' : bn(Math.round(m / 1440)) + ' দিন আগের'; }
+  function banner() {
+    let el = document.getElementById('igx-stale'); const ks = Object.keys(S.stale);
+    if (!ks.length) { if (el) el.remove(); clearTimeout(S.timer); S.failed = false; return; }
+    const host = document.getElementById('content'); if (!host) return;
+    if (!el) { el = document.createElement('div'); el.id = 'igx-stale'; el.setAttribute('role', 'status'); el.style.cssText = 'position:sticky;top:0;z-index:40;margin:0 0 10px;padding:8px 12px;border-radius:10px;background:rgba(205,169,53,.12);border:1px solid rgba(205,169,53,.5);font-size:13px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;color:var(--text,#eee)'; host.insertBefore(el, host.firstChild); }
+    const ts = Math.min.apply(null, ks.map(k => S.stale[k]));
+    el.textContent = '';
+    const t = document.createElement('span'); t.textContent = S.failed ? '⚠️ নতুন তথ্য আনা যায়নি — ' + ago(ts) + ' সংরক্ষিত তথ্য দেখাচ্ছে' : '🕘 ' + ago(ts) + ' সংরক্ষিত তথ্য দেখাচ্ছে — নতুন তথ্য আনা হচ্ছে…'; el.appendChild(t);
+    if (S.failed) { const b = document.createElement('button'); b.className = 'btn'; b.textContent = '🔄 আবার চেষ্টা'; b.onclick = retry; el.appendChild(b); }
+  }
+  function arm() { clearTimeout(S.timer); S.timer = setTimeout(() => { if (Object.keys(S.stale).length) { S.failed = true; banner(); } }, 25000); }
+  function retry() {
+    S.failed = false; banner(); arm();
+    try { window.loadLiveSales(); } catch (e) {}
+    try { if (S.stale.custBundle && window.__c1) window.__c1.load(true); } catch (e) {}
+    try { if (S.stale.courBundle && window.__cr1) window.__cr1.load(true); } catch (e) {}
+  }
+  // ── সংরক্ষণ ──
+  function fresh(action, data) {
+    S.fresh[action] = Date.now();
+    if (S.stale[action]) { delete S.stale[action]; banner(); }
+    if (!S.key || !can()) return;
+    if (Date.now() - (S.last[action] || 0) < 20000) return;
+    S.last[action] = Date.now();
+    let json; try { json = JSON.stringify(data); } catch (e) { return; }      // আসল উত্তরের স্ন্যাপশট — মডিউল বদলানোর আগেই
+    put(action, json, S.key, S.partner);
+  }
+  // ── বসানো ──
+  async function applySales(got) {
+    if (S.fresh.sales || (window.liveSalesData || []).length) return;
+    window.__igxHydNow = 'sales'; window.__igxHydData = got.data; window.__igxBypass = true; let p;
+    try { p = window.loadLiveSales(); } finally { window.__igxBypass = false; window.__igxHydNow = ''; window.__igxHydData = null; }
+    try { p.catch(() => {}); } catch (e) {} await new Promise(r => setTimeout(r, 0));     // তথ্য বসে গেছে; মডিউলগুলোর বাড়তি নেটওয়ার্ক কাজের জন্য অপেক্ষা নয়
+    if ((window.liveSalesData || []).length && !S.fresh.sales) { S.stale.sales = got.ts; banner(); arm(); }
+  }
+  async function applyBundle(action, got, mod) {
+    if (S.fresh[action] || !mod || !mod.st || mod.st.b || mod.st.loading) return;
+    window.__igxHydNow = action; window.__igxHydData = got.data; let p;
+    try { p = mod.load(true); } finally { window.__igxHydNow = ''; window.__igxHydData = null; }
+    try { p.catch(() => {}); } catch (e) {} await new Promise(r => setTimeout(r, 0));
+    if (mod.st.b && !S.fresh[action]) { mod.st.at = 0; S.stale[action] = got.ts; banner(); arm(); }       // at=0 → পরের load(false) নতুন আনবে
+  }
+  async function onLogin(partner, pin) {
+    try {
+      if (!can()) return; const my = ++S.ver; S.partner = partner; S.key = null;
+      const key = await deriveKey(partner, pin); if (my !== S.ver) return; S.key = key;
+      const g = {}; for (const a of Object.keys(ACTS)) g[a] = await get(a, key, partner);
+      if (my !== S.ver) return;
+      if (g.sales) await applySales(g.sales);
+      if (g.custBundle && window.__c1) await applyBundle('custBundle', g.custBundle, { load: window.__c1.load, st: window.__c1.C1 });
+      if (g.courBundle && window.__cr1) await applyBundle('courBundle', g.courBundle, { load: window.__cr1.load, st: window.__cr1.K1 });
+    } catch (e) { console.error('igxCache', e); }
+  }
+  function lock() { S.ver++; S.key = null; }
+  function touch() { S.last = {}; }
+  async function clearAll() { try { await idb('readwrite', s => s.clear()); } catch (e) {} try { Object.keys(localStorage).filter(k => k.indexOf('igx_cs_') === 0).forEach(k => localStorage.removeItem(k)); } catch (e) {} S.stale = {}; banner(); return true; }
+  function setOff(v) { S.off = !!v; try { localStorage.setItem('igx_cache_off', v ? '1' : '0'); } catch (e) {} if (v) clearAll(); }
+  window.igxCache = { watch: a => !!ACTS[a], fresh, onLogin, lock, touch, clearAll, setOff, isOff: () => S.off, supported: () => !!(window.crypto && crypto.subtle && window.indexedDB), _S: S, _banner: banner };
+})();
+
 // ─── BUG 1 FIX: postToAPI now uses GET (CORS-safe for Apps Script) ──────
 // Google Apps Script Web Apps reject POST requests from browsers due to CORS
 // preflight failures. Encoding the payload as a base64 GET param avoids this.
@@ -7603,6 +7725,8 @@ async function postToAPI(payload) {
   if (!API_URL || !API_URL.includes('script.google.com')) {
     showToast('Google Sheets URL সেট নেই — Setup Guide দেখুন', 'error'); return false;
   }
+  try { if (window.igxCache) window.igxCache.touch(); } catch (e) {}
+  window.__igxWE = (window.__igxWE | 0) + 1;   // গতি ধাপ ক: লেখা শুরু → আগে শুরু হওয়া পড়া আর ভাগ হবে না
   window.__lastAPIErrorMsg = null; window.__lastAPIErrorReason = null; // v65 FIX: clear any stale reason from a previous call
   // ধাপ ২: সেশন টোকেন যোগ করো (লগইনের আগে হলে লগইন পর্যন্ত অপেক্ষা)
   if (!igIsPublic(payload.action)) {
@@ -8009,15 +8133,8 @@ async function restoreActivityLog() {
 function exportActivityLog() {
   const logs = getActivityLogs();
   if (!logs.length) { showToast('কোনো লগ নেই', 'error'); return; }
-  let csv = '"#","তারিখ ও সময়","পার্টনার","কার্যক্রম"\n';
-  logs.forEach((l, i) => {
-    csv += `"${i+1}","${l.time}","${l.partner==='Ashik'?'Ashikur':l.partner}","${l.action.replace(/"/g,'""')}"\n`;
-  });
-  const blob = new Blob(['\uFEFF'+csv], {type:'text/csv;charset=utf-8;'});
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = 'ActivityLog_' + new Date().toISOString().slice(0,10) + '.csv';
-  a.click();
+  const rows = [['#','তারিখ ও সময়','পার্টনার','কার্যক্রম']].concat(logs.map((l, i) => [i + 1, l.time, l.partner === 'Ashik' ? 'Ashikur' : l.partner, String(l.action == null ? '' : l.action).replace(/\r?\n/g, ' ')]));
+  window.__igxCsv.downloadCSV(rows, 'ActivityLog_' + bdDate() + '.csv');
   showToast('✅ Activity Log exported', 'success');
 }
 
@@ -8155,6 +8272,7 @@ function igLoginSuccess(result, partner, pin) {
   sessionStorage.removeItem('innogix_lockout_until');
   igSetPinLenHint(partner, pin.length);
   igSetToken(result.token, partner);
+  try { if (window.igxCache) window.igxCache.onLogin(partner, pin); } catch (e) {}
   try { window.__igRole = String(result.role || ''); sessionStorage.setItem('ig_role', window.__igRole); } catch (e) {}
   unlockApp(partner);
   if (result.mustChange) igForcePinChange(pin, partner);
@@ -8298,6 +8416,7 @@ function lockApp() {
   // সার্ভারে সেশন বাতিল (নীরবে; ব্যর্থ হলেও লক হবে)
   if (currentPartner && window.__igxToken) { try { const _p = postToAPI({ action: 'logout', partner: currentPartner, token: window.__igxToken }); if (_p && _p.catch) _p.catch(() => {}); } catch (e) {} }
   igSetToken('');
+  try { if (window.igxCache) window.igxCache.lock(); } catch (e) {}
   if (window.__forcePin) { igEndForcePin(); try { document.getElementById('modal-change-pin').classList.remove('open'); } catch (e) {} }
 
   pinBuffer = ''; updatePinDots();
@@ -15908,19 +16027,14 @@ function sortTable(tid,col){
 }
 
 // ─── EXPORT CSV ───────────────────────────────────────────────
+function _tableRows(table, onlyBody){
+  const rows=[]; table.querySelectorAll('tr').forEach(tr=>{ if(onlyBody && tr.closest('thead')) return; rows.push(Array.from(tr.querySelectorAll('th,td')).map(c=>String(c.innerText||c.textContent||'').replace(/\r?\n/g,' ').trim())); });
+  return rows;
+}
 function exportToCSV(tableId,filename){
   const table=document.getElementById(tableId); if(!table){ showToast('No data','error'); return; }
-  let csv='';
-  table.querySelectorAll('tr').forEach(row=>{
-    const cols=Array.from(row.querySelectorAll('th,td')).map(c=>`"${c.innerText.replace(/\n/g,' ').replace(/,/g,' ').trim()}"`);
-    csv+=cols.join(',')+'\n';
-  });
-  const blob=new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8;'});
-  const link=document.createElement('a');
-  link.href=URL.createObjectURL(blob); link.download=filename+'_'+bdDate()+'.csv'; link.click();
-  showToast('CSV exported ✅','success');
+  window.__igxCsv.downloadCSV(_tableRows(table), filename+'_'+bdDate()+'.csv'); showToast('CSV exported ✅','success');
 }
-
 // OPT-3: globalSearch debounce — 300ms
 let _globalSearchTimer=null;
 function globalSearch(q){
@@ -15998,38 +16112,17 @@ function exportTableToCSV(tableId, filename, isTbody) {
   try {
     let rows = [];
     if (isTbody) {
-      // tbody থেকে ডাটা নিই — thead আলাদা খুঁজব
       const tbody = document.getElementById(tableId);
       if (!tbody) { showToast('টেবিল পাওয়া যায়নি', 'error'); return; }
       const table = tbody.closest('table');
-      if (table) {
-        const theadCells = table.querySelectorAll('thead th');
-        if (theadCells.length) rows.push(Array.from(theadCells).map(th => '"' + (th.textContent||'').replace(/"/g,'""').trim() + '"'));
-      }
-      tbody.querySelectorAll('tr').forEach(tr => {
-        rows.push(Array.from(tr.querySelectorAll('td')).map(td => '"' + (td.innerText||td.textContent||'').replace(/"/g,'""').replace(/\n/g,' ').trim() + '"'));
-      });
+      if (table) { const th = Array.from(table.querySelectorAll('thead th')).map(x => String(x.textContent || '').trim()); if (th.length) rows.push(th); }
+      tbody.querySelectorAll('tr').forEach(tr => rows.push(Array.from(tr.querySelectorAll('td')).map(td => String(td.innerText || td.textContent || '').replace(/\r?\n/g, ' ').trim())));
     } else {
       const table = document.getElementById(tableId);
       if (!table) { showToast('টেবিল পাওয়া যায়নি', 'error'); return; }
-      table.querySelectorAll('tr').forEach(tr => {
-        const cells = tr.querySelectorAll('th, td');
-        rows.push(Array.from(cells).map(c => '"' + (c.innerText||c.textContent||'').replace(/"/g,'""').replace(/\n/g,' ').trim() + '"'));
-      });
+      rows = _tableRows(table);
     }
-    // BOM যোগ করো — Excel বাংলা ঠিকমতো দেখাবে
-    const bom = '\uFEFF';
-    const csv = bom + rows.map(r => r.join(',')).join('\r\n');
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const url  = URL.createObjectURL(blob);
-    const a    = document.createElement('a');
-    const date = new Date().toISOString().slice(0,10);
-    a.href = url;
-    a.download = `${filename}_${date}.csv`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
+    window.__igxCsv.downloadCSV(rows, `${filename}_${bdDate()}.csv`);
     showToast('📥 CSV ডাউনলোড হয়েছে — Excel-এ খুলুন', 'success');
   } catch(e) {
     showToast('Export ব্যর্থ: ' + e.message, 'error');
@@ -16043,21 +16136,14 @@ function exportTableToCSV(tableId, filename, isTbody) {
 // এই functions live data arrays থেকে সরাসরি clean CSV বানায়।
 // ═══════════════════════════════════════════════════════════════
 
-function _csvCell(v){
-  // একটা cell কে CSV safe string বানাও
-  const s = String(v===null||v===undefined?'':v).replace(/"/g,'""').replace(/\r?\n/g,' ');
-  return `"${s}"`;
-}
+// Export-এ ফোন/কোড ="017…" আকারে লেখা হয় (Excel-এ শুরুর 0 না হারাতে) এবং ফর্মুলা-গার্ডে ' বসে — Import-এর সময় ফিরিয়ে আসল মান করা হয়
+function igxUnwrap(t){ t=String(t==null?'':t); if(t.indexOf('=\"')<0 && t.indexOf('\"\'')<0) return t; return t.replace(/(^|,)="([^"\r\n]*)"(?=,|\r|\n|$)/gm,'$1"$2"').replace(/(^|,)"'([=+\-@][^"\r\n]*)"/gm,'$1"$2"'); }
+window.igxUnwrap = igxUnwrap;
+function _csvCell(v){ return window.__igxCsv.csvCell(typeof v==='string'?v.replace(/\r?\n/g,' '):v); }
 function _downloadCSV(rows, filename){
-  const bom = '\uFEFF';
-  const csv = bom + rows.map(r=>r.map(_csvCell).join(',')).join('\r\n');
-  const blob = new Blob([csv],{type:'text/csv;charset=utf-8;'});
-  const url  = URL.createObjectURL(blob);
-  const a    = document.createElement('a');
-  const date = new Date().toISOString().slice(0,10);
-  a.href=url; a.download=`${filename}_${date}.csv`;
-  document.body.appendChild(a); a.click();
-  document.body.removeChild(a); URL.revokeObjectURL(url);
+  // পুরোনো ইমপোর্টাররা লাইন-ভিত্তিক, তাই ঘরের ভেতরের নতুন-লাইন স্পেস করা হয়
+  const clean = rows.map(r=>r.map(c=>typeof c==='string'?c.replace(/\r?\n/g,' '):c));
+  return window.__igxCsv.downloadCSV(clean, `${filename}_${bdDate()}.csv`);
 }
 
 // ── Sales Export ──────────────────────────────────────────────
@@ -17427,26 +17513,8 @@ async function invImpSubmit(){
   document.getElementById('inv-imp-progress-text').textContent=`${payload_rows.length}টি product পাঠানো হচ্ছে...`;
   document.getElementById('inv-imp-progress-bar').style.width='30%';
   try{
-    const ok=await postToAPI({action:'bulkImportInventory', rows:payload_rows});
-    document.getElementById('inv-imp-progress-bar').style.width='100%';
-    document.getElementById('inv-imp-progress-wrap').style.display='none';
-    const res=document.getElementById('inv-imp-result');
-    res.style.display='block';
-    if(ok){
-      res.style.cssText='display:block;padding:12px;border-radius:8px;background:rgba(34,201,122,0.1);border:1px solid rgba(34,201,122,0.3);color:var(--green);font-size:13px;font-weight:600;text-align:center;';
-      res.textContent=`✅ ${payload_rows.length}টি Product সফলভাবে import হয়েছে!`;
-      setTimeout(()=>{ closeModal('import-inventory-csv'); invImpReset(); loadLiveInventory(); showToast('✅ Inventory import সম্পন্ন!','success'); },2000);
-    } else {
-      res.style.cssText='display:block;padding:12px;border-radius:8px;background:rgba(229,101,94,0.1);border:1px solid rgba(229,101,94,0.3);color:var(--red);font-size:13px;font-weight:600;';
-      res.innerHTML=`❌ Import failed<br><button class="btn" style="margin-top:8px;" onclick="invImpReset()">🔄 আবার চেষ্টা করুন</button>`;
-      document.getElementById('inv-imp-submit-btn').disabled=false;
-    }
-  } catch(e){
-    document.getElementById('inv-imp-progress-wrap').style.display='none';
-    document.getElementById('inv-imp-result').style.cssText='display:block;padding:12px;border-radius:8px;background:rgba(229,101,94,0.1);border:1px solid rgba(229,101,94,0.3);color:var(--red);font-size:13px;';
-    document.getElementById('inv-imp-result').innerHTML=`❌ Error: ${e.message}<br><button class="btn" style="margin-top:8px;" onclick="invImpReset()">🔄 আবার চেষ্টা করুন</button>`;
-    document.getElementById('inv-imp-submit-btn').disabled=false;
-  }
+    await window.__s5.runUI({pfx:'inv',action:'bulkImportInventory',rows:payload_rows,label:'Product',modal:'import-inventory-csv',reset:invImpReset,after:()=>{loadLiveInventory();},doneToast:'✅ Inventory import সম্পন্ন!',failName:'failed-inventory'});
+  } catch(e){ showToast('Import ব্যর্থ: '+((e&&e.message)||e),'error'); }
 }
 
 // ═══════════════════════════════════════════════════════════════════════
@@ -17604,16 +17672,8 @@ async function ptrImpSubmit(){
     if(!currentPartner){ showToast('আগে পার্টনার হিসেবে লগইন করুন','error'); document.getElementById('ptr-imp-progress-wrap').style.display='none'; document.getElementById('ptr-imp-preview-wrap').style.display='block'; document.getElementById('ptr-imp-submit-btn').disabled=false; return; }
     const _pin=await _askPartnerPin('CSV Import নিশ্চিত করুন — '+PN_NAMES[currentPartner]+' এর PIN');
     if(!_pin){ document.getElementById('ptr-imp-progress-wrap').style.display='none'; document.getElementById('ptr-imp-preview-wrap').style.display='block'; document.getElementById('ptr-imp-submit-btn').disabled=false; return; }
-    const ok=await postToAPI({action:'bulkImportTransactions', actor:currentPartner, pin:_pin, rows:payload_rows});
-    document.getElementById('ptr-imp-progress-bar').style.width='100%';
-    document.getElementById('ptr-imp-progress-wrap').style.display='none';
-    const res=document.getElementById('ptr-imp-result'); res.style.display='block';
-    if(ok){
-      res.style.cssText='display:block;padding:12px;border-radius:8px;background:rgba(34,201,122,0.1);border:1px solid rgba(34,201,122,0.3);color:var(--green);font-size:13px;font-weight:600;text-align:center;';
-      res.textContent=`✅ ${payload_rows.length}টি Transaction সফলভাবে import হয়েছে!`;
-      setTimeout(()=>{ closeModal('import-partner-csv'); ptrImpReset(); loadLivePartners(); loadLiveDashboard(); showToast('✅ Partner import সম্পন্ন!','success'); },2000);
-    } else { res.style.cssText='display:block;padding:12px;border-radius:8px;background:rgba(229,101,94,0.1);border:1px solid rgba(229,101,94,0.3);color:var(--red);font-size:13px;'; res.innerHTML=`❌ Import failed<br><button class="btn" style="margin-top:8px;" onclick="ptrImpReset()">🔄 আবার চেষ্টা করুন</button>`; document.getElementById('ptr-imp-submit-btn').disabled=false; }
-  } catch(e){ document.getElementById('ptr-imp-progress-wrap').style.display='none'; document.getElementById('ptr-imp-result').style.cssText='display:block;padding:12px;border-radius:8px;background:rgba(229,101,94,0.1);border:1px solid rgba(229,101,94,0.3);color:var(--red);font-size:13px;'; document.getElementById('ptr-imp-result').innerHTML=`❌ Error: ${e.message}<br><button class="btn" style="margin-top:8px;" onclick="ptrImpReset()">🔄 আবার চেষ্টা করুন</button>`; document.getElementById('ptr-imp-submit-btn').disabled=false; }
+    await window.__s5.runUI({pfx:'ptr',action:'bulkImportTransactions',rows:payload_rows,extra:{actor:currentPartner,pin:_pin},label:'Transaction',modal:'import-partner-csv',reset:ptrImpReset,after:()=>{loadLivePartners();loadLiveDashboard();},doneToast:'✅ Partner import সম্পন্ন!',failName:'failed-partner-transactions'});
+  } catch(e){ showToast('Import ব্যর্থ: '+((e&&e.message)||e),'error'); }
 }
 
 // ═══════════════════════════════════════════════════════════════
@@ -17691,16 +17751,8 @@ async function invsImpSubmit(){
   document.getElementById('invs-imp-progress-text').textContent=`${payload_rows.length}জন Investor পাঠানো হচ্ছে...`;
   document.getElementById('invs-imp-progress-bar').style.width='30%';
   try{
-    const ok=await postToAPI({action:'bulkImportInvestors', rows:payload_rows});
-    document.getElementById('invs-imp-progress-bar').style.width='100%';
-    document.getElementById('invs-imp-progress-wrap').style.display='none';
-    const res=document.getElementById('invs-imp-result'); res.style.display='block';
-    if(ok){
-      res.style.cssText='display:block;padding:12px;border-radius:8px;background:rgba(34,201,122,0.1);border:1px solid rgba(34,201,122,0.3);color:var(--green);font-size:13px;font-weight:600;text-align:center;';
-      res.textContent=`✅ ${payload_rows.length}জন Investor সফলভাবে import হয়েছে!`;
-      setTimeout(()=>{ closeModal('import-investor-csv'); invsImpReset(); loadInvestors(); showToast('✅ Investor import সম্পন্ন!','success'); },2000);
-    } else { res.style.cssText='display:block;padding:12px;border-radius:8px;background:rgba(229,101,94,0.1);border:1px solid rgba(229,101,94,0.3);color:var(--red);font-size:13px;'; res.innerHTML=`❌ Import failed<br><button class="btn" style="margin-top:8px;" onclick="invsImpReset()">🔄 আবার চেষ্টা করুন</button>`; document.getElementById('invs-imp-submit-btn').disabled=false; }
-  } catch(e){ document.getElementById('invs-imp-progress-wrap').style.display='none'; document.getElementById('invs-imp-result').style.cssText='display:block;padding:12px;border-radius:8px;background:rgba(229,101,94,0.1);border:1px solid rgba(229,101,94,0.3);color:var(--red);font-size:13px;'; document.getElementById('invs-imp-result').innerHTML=`❌ Error: ${e.message}<br><button class="btn" style="margin-top:8px;" onclick="invsImpReset()">🔄 আবার চেষ্টা করুন</button>`; document.getElementById('invs-imp-submit-btn').disabled=false; }
+    await window.__s5.runUI({pfx:'invs',action:'bulkImportInvestors',rows:payload_rows,label:'Investor',modal:'import-investor-csv',reset:invsImpReset,after:()=>{loadInvestors();},doneToast:'✅ Investor import সম্পন্ন!',failName:'failed-investors'});
+  } catch(e){ showToast('Import ব্যর্থ: '+((e&&e.message)||e),'error'); }
 }
 
 // ═══════════════════════════════════════════════════════════════
@@ -17765,16 +17817,8 @@ async function chImpSubmit(){
   document.getElementById('ch-imp-progress-text').textContent=`${payload_rows.length}টি Order আপডেট হচ্ছে...`;
   document.getElementById('ch-imp-progress-bar').style.width='30%';
   try{
-    const ok=await postToAPI({action:'bulkImportTracking', rows:payload_rows});
-    document.getElementById('ch-imp-progress-bar').style.width='100%';
-    document.getElementById('ch-imp-progress-wrap').style.display='none';
-    const res=document.getElementById('ch-imp-result'); res.style.display='block';
-    if(ok){
-      res.style.cssText='display:block;padding:12px;border-radius:8px;background:rgba(34,201,122,0.1);border:1px solid rgba(34,201,122,0.3);color:var(--green);font-size:13px;font-weight:600;text-align:center;';
-      res.textContent=`✅ ${payload_rows.length}টি Order tracking সফলভাবে import হয়েছে!`;
-      setTimeout(()=>{ closeModal('import-courier-csv'); chImpReset(); liveSyncCourierData(); showToast('✅ Courier tracking import সম্পন্ন!','success'); },2000);
-    } else { res.style.cssText='display:block;padding:12px;border-radius:8px;background:rgba(229,101,94,0.1);border:1px solid rgba(229,101,94,0.3);color:var(--red);font-size:13px;'; res.innerHTML=`❌ Import failed<br><button class="btn" style="margin-top:8px;" onclick="chImpReset()">🔄 আবার চেষ্টা করুন</button>`; document.getElementById('ch-imp-submit-btn').disabled=false; }
-  } catch(e){ document.getElementById('ch-imp-progress-wrap').style.display='none'; document.getElementById('ch-imp-result').style.cssText='display:block;padding:12px;border-radius:8px;background:rgba(229,101,94,0.1);border:1px solid rgba(229,101,94,0.3);color:var(--red);font-size:13px;'; document.getElementById('ch-imp-result').innerHTML=`❌ Error: ${e.message}<br><button class="btn" style="margin-top:8px;" onclick="chImpReset()">🔄 আবার চেষ্টা করুন</button>`; document.getElementById('ch-imp-submit-btn').disabled=false; }
+    await window.__s5.runUI({pfx:'ch',action:'bulkImportTracking',rows:payload_rows,defer:true,label:'Order-এর tracking',verb:'আপডেট হয়েছে',modal:'import-courier-csv',reset:chImpReset,after:()=>{liveSyncCourierData();},doneToast:'✅ Courier tracking import সম্পন্ন!',failName:'failed-tracking'});
+  } catch(e){ showToast('Import ব্যর্থ: '+((e&&e.message)||e),'error'); }
 }
 
 // ═══════════════════════════════════════════════════════════════
@@ -19514,17 +19558,34 @@ window.syncCourierData = async function () {
 (function () {
   'use strict';
   const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-  const csvCell = v => { let t = String(v == null ? '' : v); if (/^[=+\-@\t\r]/.test(t)) t = "'" + t; return '"' + t.replace(/"/g, '""') + '"'; }; // Excel formula-injection রোধ
-  function downloadCSV(rows, name) {
-    const csv = '\uFEFF' + rows.map(r => r.map(csvCell).join(',')).join('\r\n');
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+  // ═══ নিরাপদ CSV ইঞ্জিন (সব Export এখান দিয়ে) ═══
+  // • সংখ্যা (number) কাঁচা লেখা হয় → ঋণাত্মক/দশমিক Excel-এ সংখ্যাই থাকে   • কমা/কোটেশন/নতুন-লাইন RFC-4180 মতে অক্ষত
+  // • ফর্মুলা-ইনজেকশন (= + - @ দিয়ে শুরু টেক্সট) রোধ   • ফোন/কোড (0 দিয়ে শুরু, +880…, ১৩+ সংখ্যা) ="…" আকারে → Excel-এ শুরুর 0 থাকে
+  const NUMRE = /^[+-]?(\d+\.?\d*|\.\d+)$/, TXTNUM = /^(0\d{5,}|\+\d{7,}|\d{13,})$/, GUARD = /^[=+\-@\t\r]/;
+  const csvCell = v => {
+    if (v == null) return '""';
+    if (typeof v === 'number') return isFinite(v) ? String(v) : '""';
+    let t = String(v);
+    if (TXTNUM.test(t)) return '="' + t + '"';
+    if (t.length > 1 && GUARD.test(t) && !NUMRE.test(t)) t = "'" + t;
+    return '"' + t.replace(/"/g, '""') + '"';
+  };
+  const rowsToCsv = rows => '﻿' + rows.map(r => r.map(csvCell).join(',')).join('\r\n');
+  function saveParts(parts, name) {
+    if (!/\.csv$/i.test(name)) name += '.csv';
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(parts, { type: 'text/csv;charset=utf-8;' }));
     a.download = name; document.body.appendChild(a); a.click(); document.body.removeChild(a);
-    setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+    setTimeout(() => URL.revokeObjectURL(a.href), 8000);
+  }
+  // ≤২০,০০০ সারি এক ঝটকায়; তার বেশি হলে ভাগে ভাগে (পেজ আটকে যায় না) — Promise ফেরে, কিন্তু কলারকে await করতে হয় না
+  function downloadCSV(rows, name) {
+    const n = rows.length, CH = 2000, parts = ['﻿'];
+    if (n <= 20000) { for (let i = 0; i < n; i += CH) parts.push((i ? '\r\n' : '') + rows.slice(i, i + CH).map(r => r.map(csvCell).join(',')).join('\r\n')); saveParts(parts, name); return Promise.resolve(true); }
+    return (async () => { for (let i = 0, k = 0; i < n; i += CH, k++) { parts.push((i ? '\r\n' : '') + rows.slice(i, i + CH).map(r => r.map(csvCell).join(',')).join('\r\n')); if (k % 4 === 3) await new Promise(r => setTimeout(r, 0)); } saveParts(parts, name); return true; })();
   }
   // RFC-4180 CSV parser — "" escape, quoted newline, delimiter auto-detect (, ; tab)
   function parseCSV(text) {
-    text = String(text || '').replace(/^\uFEFF/, '');
+    text = igxUnwrap(String(text || '').replace(/^\uFEFF/, ''));
     const first = text.split(/\r?\n/)[0] || '';
     let q0 = false; const cnt = { ',': 0, ';': 0, '\t': 0 };
     for (const ch of first) { if (ch === '"') q0 = !q0; else if (!q0 && ch in cnt) cnt[ch]++; }
@@ -19557,7 +19618,9 @@ window.syncCourierData = async function () {
   // নেটওয়ার্ক কল ≥১ms ফাঁকে: file:// JSONP callback নাম Date.now()-ভিত্তিক, একই ms-এ দুই কল গেলে একটা হারায়
   let _lastNet = 0;
   async function spaced(fn) { let n = Date.now(); while (n <= _lastNet) { await new Promise(r => setTimeout(r, 2)); n = Date.now(); } _lastNet = n; return fn(); }
-  window.__igxCsv = { csvCell, downloadCSV, parseCSV, bn2en, parseDateAny, parseAmt, spaced, MONTHS };
+  // ⏹ থামান বাটন (ইমপোর্টের প্রোগ্রেস-বক্সে); st.on === true হলে লুপ থামাতে হবে
+  const stopper = host => { const st = { on: false }; if (!host) return st; let b = host.querySelector('.igx-stop'); if (!b) { b = document.createElement('button'); b.type = 'button'; b.className = 'btn igx-stop'; b.style.cssText = 'margin-top:10px;'; host.appendChild(b); } b.disabled = false; b.textContent = '⏹ থামান'; b.onclick = () => { st.on = true; b.disabled = true; b.textContent = 'থামানো হচ্ছে…'; }; return st; };
+  window.__igxCsv = { csvCell, rowsToCsv, downloadCSV, parseCSV, bn2en, parseDateAny, parseAmt, spaced, MONTHS, stopper };
 })();
 
 /* ═══════════════════════════════════════════════════════════════
@@ -19580,7 +19643,7 @@ window.syncCourierData = async function () {
 
   // ── নির্ভুল CSV লাইন পার্সার (পুরোনো ইমপোর্টারগুলোর জন্য): "" = আসল কোটেশন চিহ্ন ──
   function parseLine(line) {
-    const out = []; let cur = '', q = false;
+    line = igxUnwrap(line); const out = []; let cur = '', q = false;
     for (let i = 0; i < line.length; i++) {
       const ch = line[i];
       if (q) { if (ch === '"') { if (line[i + 1] === '"') { cur += '"'; i++; } else q = false; } else cur += ch; }
@@ -20818,12 +20881,13 @@ ${window.__igxPngBtn || ''}<script>(${__igxStmtPopup.toString()})(${JSON.stringi
     const batch = 'imp' + Date.now() + Math.random().toString(36).slice(2, 6);
     // ব্যাচ ভাগ: সর্বোচ্চ ১০০টি row। ফাইল সরাসরি ডিস্ক (file://) থেকে খুললে অ্যাপ ডেটা URL-এ পাঠায় (~৭৫০০ অক্ষর সীমা) — তাই তখন আকার ধরে ছোট ব্যাচ
     const sizeLimit = location.protocol === 'file:' ? 4200 : Infinity, parts = []; let curPart = [], curLen = 0;
-    plan.forEach(r => { const l = JSON.stringify(r).length + 1; if (curPart.length && (curPart.length >= 100 || curLen + l > sizeLimit)) { parts.push(curPart); curPart = []; curLen = 0; } curPart.push(r); curLen += l; });
+    plan.forEach(r => { const l = JSON.stringify(r).length + 1; if (curPart.length && (curPart.length >= 250 || curLen + l > sizeLimit)) { parts.push(curPart); curPart = []; curLen = 0; } curPart.push(r); curLen += l; });
     if (curPart.length || !parts.length) parts.push(curPart);
-    const chunks = parts.length;
+    const chunks = parts.length, st = window.__igxCsv.stopper($('cf-imp-progress'));
     let added = 0, dups = 0, invalid = 0, lockedN = 0, failed = false; IMP.err = ''; const errs = [];
     try {
       for (let c = 0; c < chunks; c++) {
+        if (st.on) { failed = true; IMP.err = 'আপনি থামিয়েছেন'; break; }
         $('cf-imp-ptext').textContent = `পাঠানো হচ্ছে… ব্যাচ ${c + 1} / ${chunks}`;
         $('cf-imp-pbar').style.width = Math.round((c / chunks) * 90 + 5) + '%';
         const payload = { action: 'cfBulkImport', actor, pin, batch: batch + 'c' + c, rows: parts[c] };
@@ -21471,8 +21535,9 @@ ${window.__igxPngBtn || ''}</body></html>`;
     if (!payload.length) { toast('Import করার মতো বৈধ row নেই', 'error'); return; }
     const pin = await askPin(payload.length + 'টি খরচ Import করতে'); if (!pin) return;
     $('exp-imp-submit-btn').disabled = true; $('exp-imp-preview-wrap').style.display = 'none'; $('exp-imp-progress-wrap').style.display = 'block';
-    const tot = { added: 0, duplicates: 0, invalid: 0, locked: 0, errors: [] }, bt = 'imp' + Date.now().toString(36), CH = 150; let fail = '';
+    const tot = { added: 0, duplicates: 0, invalid: 0, locked: 0, errors: [] }, bt = 'imp' + Date.now().toString(36), CH = 250, st = window.__igxCsv.stopper($('exp-imp-progress-wrap')); let fail = '';
     for (let i = 0, k = 0; i < payload.length; i += CH, k++) {
+      if (st.on) { fail = 'আপনি থামিয়েছেন'; break; }
       $('exp-imp-progress-text').textContent = `${Math.min(i + CH, payload.length)}/${payload.length}টি পাঠানো হচ্ছে...`; $('exp-imp-progress-bar').style.width = Math.round(i / payload.length * 100) + '%';
       const r = await track(() => netPost({ action: 'exBulkImport', actor, pin, rows: payload.slice(i, i + CH), batch: bt + 'c' + k }));
       if (!r || r.status === 'error') { fail = (r && r.message) || reason(); break; } ['added', 'duplicates', 'invalid', 'locked'].forEach(x => { tot[x] += r[x] || 0; }); (r.errors || []).forEach(x => { if (tot.errors.length < 8) tot.errors.push(x); });
@@ -22122,22 +22187,34 @@ ${window.__igxPngBtn || ''}</body></html>`;
   }
   async function impSubmit() {
     if (IMP.running || !IMP.valid.length) return; IMP.running = true; $('pt-imp-go').disabled = true;
-    // একই ইনভয়েস-হেডার = একটি গ্রুপ (≤ ৫০ আইটেম) → একটি ptAddPurchase; sid ব্যাচ+ক্রম → retry-তে ডাবল হয় না
+    // একই ইনভয়েস-হেডারের row পাশাপাশি রেখে ৩০০টি করে ভাগে পাঠানো হয় (ptBulkImport); প্রতি ভাগের নিজস্ব cid → retry-তে ডাবল হয় না
     const groups = {}, order = [];
     IMP.valid.forEach(r => { const k = [r.date, r.supplier, r.phone, r.method, r.source, r.invoice, r.note].join('\u0001'); if (!groups[k]) { groups[k] = []; order.push(k); } groups[k].push(r); });
-    const calls = []; order.forEach(k => { const rows = groups[k]; for (let i = 0; i < rows.length; i += 50) calls.push(rows.slice(i, i + 50)); });
-    $('pt-imp-progress').style.display = 'block'; $('pt-imp-result').style.display = 'none'; let ok = 0, fail = 0;
-    for (let c = 0; c < calls.length; c++) {
-      const g = calls[c], f = g[0];
-      $('pt-imp-ptext').textContent = `পাঠানো হচ্ছে… ${c + 1} / ${calls.length}`; $('pt-imp-bar').style.width = Math.round((c / calls.length) * 100) + '%';
-      const r = await netPost({ action: 'ptAddPurchase', sid: IMP.batch + 'g' + c, date: f.date, supplier: f.supplier, phone: f.phone, method: f.method, source: f.source, invoice: f.invoice, note: f.note,
-        items: g.map(x => ({ item: x.item, qty: x.qty, price: x.price, pid: x.id })) });
-      if (r) ok += g.length; else { fail += g.length; break; }
+    const items = []; order.forEach(k => groups[k].forEach(r => items.push({ line: r.line, date: r.date, supplier: r.supplier, phone: r.phone, method: r.method, source: r.source, invoice: r.invoice, note: r.note, item: r.item, qty: r.qty, price: r.price, pid: r.id })));
+    const prog = $('pt-imp-progress'), bar = $('pt-imp-bar'), txt = $('pt-imp-ptext'), res = $('pt-imp-result'), S5 = window.__s5;
+    prog.style.display = 'block'; res.style.display = 'none'; bar.style.width = '4%'; txt.textContent = `0 / ${items.length} পাঠানো হচ্ছে…`;
+    let sb = $('pt-imp-stop'); if (!sb) { sb = document.createElement('button'); sb.id = 'pt-imp-stop'; sb.type = 'button'; sb.className = 'btn'; sb.style.cssText = 'margin-top:10px;'; prog.appendChild(sb); }
+    sb.disabled = false; sb.textContent = '⏹ থামান'; sb.onclick = () => { S5.cancel = true; sb.disabled = true; sb.textContent = 'থামানো হচ্ছে…'; };
+    const t0 = Date.now();
+    const r = await S5.importRows('ptBulkImport', items, { chunk: 300, onProg: (d, n) => { bar.style.width = Math.max(4, Math.round(d / n * 100)) + '%'; txt.textContent = `${d} / ${n} পাঠানো হয়েছে…`; } });
+    bar.style.width = '100%'; prog.style.display = 'none'; IMP.running = false;
+    const secs = ((Date.now() - t0) / 1000).toFixed(1), full = !r.failed && !r.cancelled && !r.msg;
+    res.style.display = 'block';
+    res.style.cssText = 'display:block;margin-top:12px;padding:12px;border-radius:8px;font-size:13px;line-height:1.7;font-weight:600;' + (full ? 'background:rgba(34,201,122,.1);border:1px solid rgba(34,201,122,.3);color:var(--green);' : 'background:rgba(229,170,60,.1);border:1px solid rgba(229,170,60,.35);color:var(--gold,#CDA935);');
+    let h = `${full ? '✅' : '⚠️'} ${r.added}টি row import হয়েছে (${secs} সেকেন্ড)`;
+    if (r.dup) h += `<br><span style="font-weight:400">ℹ️ ${r.dup}টি ভাগ আগেই সেভ হয়েছিল — ডুপ্লিকেট করা হয়নি</span>`;
+    if (r.cancelled) h += '<br>⏹ আপনি থামিয়েছেন — বাকিগুলো পাঠানো হয়নি';
+    if (r.msg) h += `<br>❌ ${esc(r.msg)} — বাকি row পাঠানো যায়নি`;
+    if (r.failed) {
+      h += `<br>${r.failed}টি row যায়নি`;
+      const li = r.skipped.slice(0, 8).map(x => `<li style="font-weight:400">${x.i >= 0 && items[x.i] ? 'লাইন ' + items[x.i].line + ': ' : ''}${esc(x.why)}</li>`).join('');
+      if (li) h += `<ul style="margin:4px 0 0 18px;padding:0">${li}${r.skipped.length > 8 ? `<li style="font-weight:400">…আরও ${r.skipped.length - 8}টি</li>` : ''}</ul>`;
+      if (r.failedRows.length) h += '<div style="margin-top:8px"><button type="button" class="btn" id="pt-imp-failed">⬇️ ব্যর্থ row-এর CSV</button></div>';
+      h += '<div style="font-weight:400;margin-top:6px">যেগুলো সেভ হয়েছে সেগুলো আবার Import করলে ডুপ্লিকেট হিসেবে বাদ যাবে — তাই একই ফাইল নিরাপদে আবার দিতে পারেন।</div>';
     }
-    $('pt-imp-bar').style.width = '100%'; $('pt-imp-progress').style.display = 'none'; IMP.running = false;
-    const res = $('pt-imp-result'); res.style.display = 'block';
-    if (fail) { res.style.cssText = 'display:block;margin-top:12px;padding:12px;border-radius:8px;font-size:13px;background:rgba(229,101,94,.1);border:1px solid rgba(229,101,94,.3);color:var(--red);'; res.textContent = `❌ মাঝপথে থেমেছে — ${ok}টি row সেভ হয়েছে। একই ফাইল আবার Import করুন: যেগুলো সেভ হয়েছে সেগুলো ডুপ্লিকেট হিসেবে বাদ যাবে।`; }
-    else { res.style.cssText = 'display:block;margin-top:12px;padding:12px;border-radius:8px;font-size:13px;background:rgba(34,201,122,.1);border:1px solid rgba(34,201,122,.3);color:var(--green);font-weight:600;'; res.textContent = `✅ ${ok}টি row import হয়েছে`; try { logAction(`Purchase Tracker CSV import: ${ok}টি row`); } catch (e) {} }
+    res.innerHTML = h;
+    const fb = $('pt-imp-failed'); if (fb) fb.onclick = () => S5.dlFailed('failed-purchases');
+    if (r.added > 0) { try { logAction(`Purchase Tracker CSV import: ${r.added}টি row`); } catch (e) {} }
     IMP.valid = []; $('pt-imp-go').style.display = 'none'; await load(false);
   }
   function impOpen() { IMP.valid = []; ['pt-imp-preview', 'pt-imp-progress', 'pt-imp-result'].forEach(i => $(i).style.display = 'none'); $('pt-imp-drop').style.display = 'block'; $('pt-imp-go').style.display = 'none'; $('pt-imp-file').value = ''; $('modal-pt-import').classList.add('open'); }
@@ -22322,11 +22399,13 @@ ${window.__igxPngBtn || ''}</body></html>`;
     IMP.running = true; $('shx-imp-submit').disabled = true; $$('shx-imp-preview', 'none'); $$('shx-imp-progress', 'block'); $$('shx-imp-result', 'none');
     // ব্যাচ: সর্বোচ্চ ১০০ row; file:// থেকে খুললে অ্যাপ ডেটা URL-এ পাঠায় (~৭৫০০ অক্ষর) তাই আকার ধরে ছোট ব্যাচ
     const lim = location.protocol === 'file:' ? 4200 : Infinity, parts = []; let cur = [], len = 0;
-    rows.forEach(r => { const l = JSON.stringify(r).length + 1; if (cur.length && (cur.length >= 100 || len + l > lim)) { parts.push(cur); cur = []; len = 0; } cur.push(r); len += l; });
+    rows.forEach(r => { const l = JSON.stringify(r).length + 1; if (cur.length && (cur.length >= 250 || len + l > lim)) { parts.push(cur); cur = []; len = 0; } cur.push(r); len += l; });
     if (cur.length) parts.push(cur);
     const batch = 'shi' + Date.now() + Math.random().toString(36).slice(2, 6); let added = 0, invalid = 0, failed = false;
     try {
+      const st = window.__igxCsv.stopper($('shx-imp-progress'));
       for (let c = 0; c < parts.length; c++) {
+        if (st.on) { failed = true; break; }
         $('shx-imp-ptext').textContent = `পাঠানো হচ্ছে… ব্যাচ ${c + 1} / ${parts.length}`; $('shx-imp-pbar').style.width = Math.round((c / parts.length) * 90 + 5) + '%';
         const r = await spaced(() => postToAPI({ action: 'shBulkImport', kind, batch: batch + 'c' + c, rows: parts[c] }));
         if (!r) { failed = true; break; }
@@ -23321,12 +23400,19 @@ ${window.__igxPngBtn||''}<script>window.onload=function(){setTimeout(function(){
     const rows = IMPX.rows.filter(r => r.state === 'ok'); if (!rows.length) return;
     IMPX.busy = true; const btn = $('sm-imp-go'); btn.disabled = true;
     try {
-      const r = await postToAPI({ action: 'bulkImportSalesmen', by: (typeof currentPartner !== 'undefined' && currentPartner) || '', rows: rows.map(x => ({ name: x.name, perSale: x.perSale, salary: x.salary, note: x.note, active: x.active })) });
-      if (r && r.status !== 'error') {
-        closeModal('sm-import'); toast(`✅ ${r.added}টি Salesman Import হয়েছে${r.skipped ? ` (${r.skipped}টি আগে থেকেই ছিল)` : ''}`);
-        try { logAction(`Salesman CSV import: ${r.added}টি`); } catch (e) {}
-        await loadSalesmen(); render(); refreshDash();
+      const by = (typeof currentPartner !== 'undefined' && currentPartner) || '', CHK = 250, tot = { added: 0, skipped: 0, bad: 0 }; let failMsg = '';
+      for (let i = 0; i < rows.length; i += CHK) {
+        btn.textContent = '⏳ ' + Math.min(i + CHK, rows.length) + '/' + rows.length;
+        const r = await postToAPI({ action: 'bulkImportSalesmen', by, rows: rows.slice(i, i + CHK).map(x => ({ name: x.name, perSale: x.perSale, salary: x.salary, note: x.note, active: x.active })) });
+        if (!r || r.status === 'error') { failMsg = (r && r.message) || 'সংযোগ ব্যর্থ'; break; }
+        tot.added += r.added || 0; tot.skipped += r.skipped || 0; tot.bad += r.bad || 0;
       }
+      btn.textContent = '✅ Import';
+      if (tot.added || !failMsg) {
+        closeModal('sm-import'); toast(`${failMsg ? '⚠️' : '✅'} ${tot.added}টি Salesman Import হয়েছে${tot.skipped ? ` (${tot.skipped}টি আগে থেকেই ছিল)` : ''}${tot.bad ? ` · ${tot.bad}টি ভুল সারি` : ''}${failMsg ? ' — মাঝপথে থেমেছে: ' + failMsg + '। একই ফাইল আবার দিন, যেগুলো হয়েছে সেগুলো বাদ যাবে।' : ''}`, failMsg ? 'error' : 'success');
+        try { logAction(`Salesman CSV import: ${tot.added}টি`); } catch (e) {}
+        await loadSalesmen(); render(); refreshDash();
+      } else toast('❌ ' + failMsg, 'error');
     } finally { IMPX.busy = false; btn.disabled = false; }
   }
 
@@ -24438,7 +24524,7 @@ ${window.__igxPngBtn||''}<script>window.onload=function(){setTimeout(function(){
     const T = thr(), B = board(PF.period, PF.metric, T.minDone);
     const rows = [['র‍্যাঙ্ক', 'Salesman', 'মোট', 'Delivered', 'ব্যর্থ', 'সফলতা %', 'বিক্রি', 'কমিশন', 'সময়']].concat(B.ok.map(t => [t.rank, t.name, t.total, t.delivered, t.failed, t.rate == null ? '' : t.rate, t.sales, t.comm, B.pr.label]));
     try {
-      const cell = v => { let t = String(v == null ? '' : v); if (/^[=+\-@\t\r]/.test(t)) t = "'" + t; return '"' + t.replace(/"/g, '""') + '"'; };
+      const cell = window.__igxCsv.csvCell;
       const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\uFEFF' + rows.map(r => r.map(cell).join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8;' }));
       a.download = 'InnoGix_Salesman_Leaderboard_' + PF.period + '.csv'; document.body.appendChild(a); a.click(); document.body.removeChild(a); setTimeout(() => URL.revokeObjectURL(a.href), 1500);
     } catch (e) { toast('CSV হয়নি', 'error'); }
@@ -26367,7 +26453,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   window.prRenderMov = renderMov;
   window.prMovCsv = function(){
     if(!S.moves.length){ showToast('আগে লোড করুন','info'); return; }
-    const H = ['Time','Action','Type','ItemID','Item','Change','Balance','Worker','Ref','Note','By'], q = v => '"'+String(v==null?'':v).replace(/"/g,'""')+'"';
+    const H = ['Time','Action','Type','ItemID','Item','Change','Balance','Worker','Ref','Note','By'], q = window.__igxCsv.csvCell;
     const csv = '﻿'+[H.join(',')].concat(S.moves.map(m=>[m.time,m.action,m.type,m.itemId,m.name,m.change,m.balance,m.worker,m.ref,m.note,m.by].map(q).join(','))).join('\n');
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'})); a.download = 'stock_movements.csv'; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),2000);
   };
@@ -26462,7 +26548,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>showToast('✅ কপি হয়েছে','success')).catch(()=>{ prompt('কপি করুন:', t); });
   };
   window.prPlanCsv = function(){
-    const q = v => '"'+String(v==null?'':v).replace(/"/g,'""')+'"';
+    const q = window.__igxCsv.csvCell;
     const csv = '\ufeffMaterial,Unit,Need,In Stock,Shortage,Est. Cost,Supplier\n'+planShortRows().map(x=>[x.name,x.unit,x.need,x.cur,x.short,x.cost,x.sup].map(q).join(',')).join('\n');
     dlBlob('production_shortage.csv', new Blob([csv],{type:'text/csv;charset=utf-8'}));
   };
@@ -26493,12 +26579,12 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   window.prSerialCsv = function(){
     const d = window.__lastTrace; if(!d) return; const b = d.batch, m1 = b.serialFrom.match(/^(.+)-(\d+)$/), m2 = b.serialTo.match(/^(.+)-(\d+)$/); if(!m1||!m2) return;
     const w = m1[2].length, a = parseInt(m1[2],10), z = parseInt(m2[2],10); let csv = '\ufeffSerial,Product,Batch,Lot,Worker,Date\n';
-    for(let i=a;i<=z;i++) csv += [m1[1]+'-'+String(i).padStart(w,'0'), '"'+b.product+'"', b.id, b.lot, '"'+b.worker+'"', '"'+b.time+'"'].join(',')+'\n';
+    for(let i=a;i<=z;i++) csv += [m1[1]+'-'+String(i).padStart(w,'0'), b.product, b.id, b.lot, b.worker, b.time].map(window.__igxCsv.csvCell).join(',')+'\n';
     dlBlob('serials_'+b.id+'.csv', new Blob([csv],{type:'text/csv;charset=utf-8'}));
   };
   function loadXlsx(){ return new Promise(res=>{ if(window.XLSX) return res(true); const sc=document.createElement('script'); sc.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js'; sc.onload=()=>res(!!window.XLSX); sc.onerror=()=>res(false); document.head.appendChild(sc); setTimeout(()=>res(!!window.XLSX),8000); }); }
   function dlBlob(name,blob){ const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),4000); }
-  function parseCsv(t){ t=t.replace(/^\ufeff/,''); const rows=[]; let row=[],f='',q=false; for(let i=0;i<t.length;i++){ const c=t[i]; if(q){ if(c==='"'){ if(t[i+1]==='"'){f+='"';i++;} else q=false; } else f+=c; } else if(c==='"') q=true; else if(c===','){row.push(f);f='';} else if(c==='\n'||c==='\r'){ if(c==='\r'&&t[i+1]==='\n')i++; row.push(f);f=''; if(row.some(x=>x.trim()!==''))rows.push(row); row=[]; } else f+=c; } row.push(f); if(row.some(x=>x.trim()!==''))rows.push(row); return rows; }
+  function parseCsv(t){ t=igxUnwrap(t.replace(/^\ufeff/,'')); const rows=[]; let row=[],f='',q=false; for(let i=0;i<t.length;i++){ const c=t[i]; if(q){ if(c==='"'){ if(t[i+1]==='"'){f+='"';i++;} else q=false; } else f+=c; } else if(c==='"') q=true; else if(c===','){row.push(f);f='';} else if(c==='\n'||c==='\r'){ if(c==='\r'&&t[i+1]==='\n')i++; row.push(f);f=''; if(row.some(x=>x.trim()!==''))rows.push(row); row=[]; } else f+=c; } row.push(f); if(row.some(x=>x.trim()!==''))rows.push(row); return rows; }
 
   // ═══ Export (ফিল্টার সহ, শিটের কাঁচা সারি থেকে) / Backup / Restore ═══
   const XL = {
@@ -26545,7 +26631,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     if(!total){ showToast('এই ফিল্টারে কোনো ডেটা পাওয়া যায়নি','info'); return; }
     const tag = today()+(($('pr-x-from').value||$('pr-x-to').value)?'_filtered':'');
     if(fmt==='csv'){
-      const q = v => { v = v==null?'':String(v); return /[",\n\r]/.test(v)||/^\s|\s$/.test(v) ? '"'+v.replace(/"/g,'""')+'"' : v; };
+      const q = window.__igxCsv.csvCell;
       names.forEach((n,i)=>setTimeout(()=>dlBlob('InnoGix_'+n.replace(/\s+/g,'_')+'_'+tag+'.csv', new Blob(['﻿'+sheets[n].map(r=>r.map(q).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'})), i*400));
       showToast('✅ '+names.length+'টি CSV ডাউনলোড হচ্ছে ('+total+' সারি)','success'); return;
     }
@@ -26681,28 +26767,38 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   };
   window.prImpRun = async function(){
     const todo = IMP.filter(x=>x.st==='ok'); if(!todo.length) return;
-    const btn = $('pr-imp-go'); let done = 0, fail = 0;
+    if(window.__prImpBusy) return;
+    const btn = $('pr-imp-go'), S5 = window.__s5; let items, rowsOf, action, chunk;
     if(IMPT==='rm'){
-      if(!confirm(todo.length+'টি Raw Material যোগ হবে। এগিয়ে যাবেন?')) return; btn.disabled = true;
-      for(const o of todo){
-        btn.textContent = '⏳ '+(done+fail+1)+'/'+todo.length;
-        const res = await post({ action:'rmSave', noSnap:true, name:o.name, cat:o.cat, unit:o.unit, cost:o.cost, opening:o.opening, reorder:o.reorder, supplier:o.supplier, phone:o.phone });
-        if(res){ done++; o.st='done'; o.msg='✅ যোগ হয়েছে'; } else { fail++; o.msg='❌ ব্যর্থ'; }
-        impRender();
-      }
+      if(!confirm(todo.length+'টি Raw Material যোগ হবে। এগিয়ে যাবেন?')) return;
+      action = 'rmBulkImport'; chunk = 300;
+      items = todo.map(o=>({ name:o.name, cat:o.cat, unit:o.unit, cost:o.cost, opening:o.opening, reorder:o.reorder, supplier:o.supplier, phone:o.phone }));
+      rowsOf = todo.map(o=>[o]);
     } else {
       const groups = {}; todo.forEach(o=>{ (groups[o.key]=groups[o.key]||[]).push(o); });
       const keys = Object.keys(groups);
-      if(!confirm(keys.length+'টি Recipe Import/আপডেট হবে। এগিয়ে যাবেন?')) return; btn.disabled = true;
-      for(const k of keys){
-        const list = groups[k]; btn.textContent = '⏳ '+(done+fail+1)+'/'+keys.length;
-        const res = await post({ action:'bomSave', noSnap:true, product:list[0].fgName, recipe:list[0].recipe, lines:list.map(o=>({rmId:o.rmId, qty:o.qty})) });
-        list.forEach(o=>{ if(res){ o.st='done'; o.msg='✅ সেভ হয়েছে'; } else o.msg='❌ ব্যর্থ'; }); if(res) done++; else fail++;
-        impRender();
-      }
+      if(!confirm(keys.length+'টি Recipe Import/আপডেট হবে। এগিয়ে যাবেন?')) return;
+      action = 'bomBulkImport'; chunk = 150;
+      items = keys.map(k=>({ product:groups[k][0].fgName, recipe:groups[k][0].recipe, lines:groups[k].map(o=>({ rmId:o.rmId, qty:o.qty })) }));
+      rowsOf = keys.map(k=>groups[k]);
     }
-    btn.textContent = '✅ Import শুরু';
-    $('pr-imp-sum').innerHTML = `<b>শেষ:</b> ${done}টি ${IMPT==='rm'?'যোগ':'Recipe সেভ'} হয়েছে${fail?`, <span class="pr-bad">${fail}টি ব্যর্থ</span>`:''}।`;
+    window.__prImpBusy = true; btn.disabled = true;
+    let sb = $('pr-imp-stop'); if(!sb){ sb = document.createElement('button'); sb.id = 'pr-imp-stop'; sb.type = 'button'; sb.className = 'btn'; btn.parentNode.insertBefore(sb, btn); }
+    sb.style.display = ''; sb.disabled = false; sb.textContent = '⏹ থামান'; sb.onclick = () => { S5.cancel = true; sb.disabled = true; sb.textContent = 'থামানো হচ্ছে…'; };
+    btn.textContent = '⏳ 0/'+items.length; const t0 = Date.now();
+    let r;
+    try { r = await S5.importRows(action, items, { chunk, extra:{ by:by(), noSnap:true }, onProg:(d,n)=>{ btn.textContent = '⏳ '+d+'/'+n; } }); }
+    finally { window.__prImpBusy = false; sb.style.display = 'none'; }
+    const failedSet = new Set(r.failedRows), why = {}; r.skipped.forEach(x=>{ if(x.i>=0) why[x.i] = x.why; });
+    let done = 0, fail = 0;
+    items.forEach((it,k)=>{
+      if(!failedSet.has(it)){ done++; rowsOf[k].forEach(o=>{ o.st='done'; o.msg = IMPT==='rm' ? '✅ যোগ হয়েছে' : '✅ সেভ হয়েছে'; }); }
+      else { fail++; rowsOf[k].forEach(o=>{ o.msg = '❌ ' + (why[k] || (r.cancelled ? 'থামানো হয়েছে — পাঠানো হয়নি' : (r.msg || 'ব্যর্থ'))); }); }
+    });
+    impRender();
+    btn.textContent = '✅ Import শুরু'; btn.disabled = !IMP.some(x=>x.st==='ok');
+    const secs = ((Date.now()-t0)/1000).toFixed(1);
+    $('pr-imp-sum').innerHTML = `<b>শেষ (${secs} সেকেন্ড):</b> ${done}টি ${IMPT==='rm'?'যোগ':'Recipe সেভ'} হয়েছে${fail?`, <span class="pr-bad">${fail}টি ব্যর্থ</span>`:''}${r.cancelled?' — ⏹ আপনি থামিয়েছেন':''}।`;
     showToast('Import শেষ: '+done+'টি'+(fail?' / '+fail+'টি ব্যর্থ':''), fail?'error':'success');
     try{ logAction('Production CSV Import ('+IMPT+'): '+done+'টি'); }catch(_e){} await load(true);
   };
@@ -26809,7 +26905,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       return `<tr><td><b>${esc(o.w)}</b></td><td style="text-align:right;">${o.n}</td><td style="text-align:right;">${fmt(o.units)}</td><td style="text-align:right;">৳${fmt(o.mat)}</td><td style="text-align:right;">৳${fmt(o.scrap)}</td><td style="text-align:right;${pct>10?'color:var(--red);font-weight:700;':''}">${pct.toFixed(1)}%</td><td style="text-align:right;">৳${fmt(uc)}</td><td style="text-align:right;">${o.canc}</td></tr>`; }).join('') : '<tr><td colspan="8" style="text-align:center;color:var(--text3);padding:30px;">এই সময়ে কোনো Batch নেই</td></tr>';
   };
   window.prWrkCsv = function(){
-    const rows = wrkRows(), q = v => '"'+String(v).replace(/"/g,'""')+'"';
+    const rows = wrkRows(), q = window.__igxCsv.csvCell;
     const csv = '\ufeffWorker,Batches,Units,Material Cost,Scrap Cost,Scrap %,Cost/Unit,Cancelled\n' + rows.map(o=>{ const tot=o.mat+o.scrap; return [q(o.w),o.n,o.units,r2(o.mat),r2(o.scrap),(tot>0?o.scrap/tot*100:0).toFixed(1),(o.units>0?r2(tot/o.units):0),o.canc].join(','); }).join('\n');
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'})); a.download = 'worker_report.csv'; a.click();
   };
@@ -27869,7 +27965,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     const act = document.activeElement && document.activeElement.id; drawFc(); const el = act && $(act); if (el) { el.focus(); try { el.setSelectionRange(el.value.length, el.value.length); } catch (e) {} }
   };
   window.inv3FcCsv = function () {
-    const q = v => '"' + String(v).replace(/"/g, '""') + '"', head = ['Product', 'Available', 'Daily sales', 'Days left', 'Stock-out date', 'Reorder point', 'Suggested qty', 'Est. cost', 'Status'];
+    const q = window.__igxCsv.csvCell, head = ['Product', 'Available', 'Daily sales', 'Days left', 'Stock-out date', 'Reorder point', 'Suggested qty', 'Est. cost', 'Status'];
     const rows = F.rows.map(r => [r.p.name, r.cur, r.vel.toFixed(2), isFinite(r.days) ? Math.floor(r.days) : '', r.out ? r.out.toISOString().slice(0, 10) : '', r.vel > 0 ? r.reorderPt : '', r.order, Math.round(r.cost), r.st]);
     const csv = '﻿' + [head].concat(rows).map(r => r.map(q).join(',')).join('\n'), a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })); a.download = 'forecast_' + new Date().toISOString().slice(0, 10) + '.csv'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
@@ -28181,7 +28277,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   window.s1IgFilter = k => { igF = k; igRender(); };
   window.s1IgCsv = () => {
     if (!IG) return;
-    const q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+    const q = window.__igxCsv.csvCell;
     const rows = [['ধরন', 'অর্ডার', 'কোড', 'বার্তা']].concat((IG.issues || []).map(i => [i.sev, i.orderId, CODE[i.code] || i.code, i.msg]));
     const blob = new Blob(['﻿' + rows.map(r => r.map(q).join(',')).join('\n')], { type: 'text/csv;charset=utf-8' });
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'integrity_check.csv'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
@@ -28239,7 +28335,9 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     if (tm) { h = +tm[1]; mi = +tm[2]; if (tm[3]) { const pm = /pm/i.test(tm[3]); h = h % 12 + (pm ? 12 : 0); } }
     return Date.UTC(y, m, dd, h, mi) - 6 * 3600e3;
   }
-  const dayOf = ts => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dhaka' }).format(new Date(ts));
+  // ঙ: ফরম্যাটার একবারই বানাই (আগে প্রতি কলে নতুন বানানো হতো — ১০ হাজার অর্ডারে সেকেন্ডখানেক আটকে রাখত); ফলাফল হুবহু একই
+  const DAY_FMT = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dhaka' });
+  const dayOf = ts => DAY_FMT.format(new Date(ts));
   const ageTxt = ms => { const h = ms / 36e5; return h < 1 ? Math.max(1, Math.round(ms / 6e4)) + ' মিনিট' : h < 48 ? Math.round(h) + ' ঘণ্টা' : Math.round(h / 24) + ' দিন'; };
   const waNum = p => { const d = String(p || '').replace(/\D/g, ''); return d.length === 11 && d.startsWith('01') ? '88' + d : d; };
 
@@ -28502,7 +28600,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     $('s2-bcsv').onclick = bulkCsv; $('s2-bgo').onclick = bulkApply;
   }
   function bulkCsv() {
-    const q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"'; const rows = [['Order', 'Date', 'Customer', 'Phone', 'District', 'Products', 'Total', 'Paid', 'Due', 'Delivery', 'Status', 'Courier', 'Tracking']];
+    const q = window.__igxCsv.csvCell; const rows = [['Order', 'Date', 'Customer', 'Phone', 'District', 'Products', 'Total', 'Paid', 'Due', 'Delivery', 'Status', 'Courier', 'Tracking']];
     S2.groups.filter(o => S2.sel.has(String(o.id))).forEach(o => rows.push([o.id, o.date, o.customer, o.phone, o.dist, o.items.map(i => `${i.product} x${i.qty}`).join('; '), o.total, o.paid, o.due, o.delivery, o._st, o.courier, o.tracking]));
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + rows.map(r => r.map(q).join(',')).join('\n')], { type: 'text/csv;charset=utf-8' })); a.download = 'selected_orders.csv'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
   }
@@ -28766,7 +28864,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       $('s3-rt').querySelectorAll('.s3-wa').forEach(a => a.onclick = e => { e.preventDefault(); const r = rows[+a.dataset.i]; const msg = tpl().replace(/\{name\}/g, r.customer || '').replace(/\{product\}/g, r.product).replace(/\{serial\}/g, r.serial); window.open('https://wa.me/' + waNum(r.phone) + '?text=' + encodeURIComponent(msg), '_blank', 'noopener'); });
     }
     $('s3-rp').onchange = fillLots; $('s3-rl').onchange = draw;
-    $('s3-rcsv').onclick = () => { const q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"'; const rows = [['Order', 'Serial', 'Product', 'Lot', 'Batch', 'Customer', 'Phone', 'Sold Date', 'Warranty Until', 'Order Status']].concat((rcState.sel || []).map(r => [r.orderId, r.serial, r.product, r.lot, r.batch, r.customer, r.phone, r.soldDate, r.warrantyUntil, stOf[String(r.orderId)] || ''])); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + rows.map(r => r.map(q).join(',')).join('\n')], { type: 'text/csv;charset=utf-8' })); a.download = 'lot_recall.csv'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); };
+    $('s3-rcsv').onclick = () => { const q = window.__igxCsv.csvCell; const rows = [['Order', 'Serial', 'Product', 'Lot', 'Batch', 'Customer', 'Phone', 'Sold Date', 'Warranty Until', 'Order Status']].concat((rcState.sel || []).map(r => [r.orderId, r.serial, r.product, r.lot, r.batch, r.customer, r.phone, r.soldDate, r.warrantyUntil, stOf[String(r.orderId)] || ''])); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + rows.map(r => r.map(q).join(',')).join('\n')], { type: 'text/csv;charset=utf-8' })); a.download = 'lot_recall.csv'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); };
     fillLots();
   }
   window.s3Recall = openRecall;
@@ -29154,8 +29252,8 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   async function setMode(m) {
     if (!ensure()) return; C1.mode = m; $('page-crm').classList.toggle('fu-mode', m === 'fu'); $('page-crm').classList.toggle('cx-mode', m === 'cx');
     document.querySelectorAll('#fu-bar .sg').forEach(b => b.classList.toggle('on', b.dataset.m === m));
-    if (m === 'cx') { const cv = $('cx-view'); if (cv && !cv.innerHTML) cv.innerHTML = '<div style="padding:24px;color:var(--text3)">⏳ লোড হচ্ছে…</div>'; await load(false); if (!(window.liveSalesData || []).length) { try { await loadLiveSales(); } catch (e) {} } state(); if (window.__c2) { window.__c2.build(); window.__c2.render(); } refreshBadges(); }
-    if (m === 'fu') { $('fu-view').innerHTML = '<div style="padding:24px;color:var(--text3)">⏳ লোড হচ্ছে…</div>'; await load(true); if (!(window.liveSalesData || []).length) { try { await loadLiveSales(); } catch (e) {} } state(); render(); }
+    if (m === 'cx') { const cv = $('cx-view'); if (cv && !cv.innerHTML) cv.innerHTML = window.igxSkel ? window.igxSkel() : '<div style="padding:24px;color:var(--text3)">⏳ লোড হচ্ছে…</div>'; if (C1.b && (window.liveSalesData || []).length) { try { state(); if (window.__c2) { window.__c2.build(); window.__c2.render(); } } catch (e) {} } { const sp = !(window.liveSalesData || []).length ? Promise.resolve().then(() => loadLiveSales()).catch(() => {}) : null; await load(false); if (sp) await sp; } state(); if (window.__c2) { window.__c2.build(); window.__c2.render(); } refreshBadges(); }
+    if (m === 'fu') { if (!$('fu-view').firstElementChild) $('fu-view').innerHTML = window.igxSkel ? window.igxSkel() : '<div style="padding:24px;color:var(--text3)">⏳ লোড হচ্ছে…</div>'; if (C1.b && (window.liveSalesData || []).length) { try { state(); render(); } catch (e) {} } { const sp = !(window.liveSalesData || []).length ? Promise.resolve().then(() => loadLiveSales()).catch(() => {}) : null; await load(true); if (sp) await sp; } state(); render(); }
   }
   window.c1Open = () => { try { showPage('crm', document.querySelector('.nav-item[onclick*="showPage(\'crm\'"]')); } catch (e) {} setMode('fu'); };
 
@@ -29615,12 +29713,16 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   }
   // 💾 প্রোফাইল সেভ (ব্যাকগ্রাউন্ডে): আগে লোকালে দেখিয়ে দেয়; সার্ভারে ব্যর্থ হলে সব লেখাসহ উইন্ডো ফিরিয়ে দেয় — কিছু হারায় না
   async function saveProfileBg(c, d) {
-    const c1 = window.__c1, B = c1 && c1.C1 && c1.C1.b;
+    const c1 = window.__c1, B = c1 && c1.C1 && c1.C1.b; let prevPr = null, wasNew = false;
     try {
-      if (B) { let pr = B.profiles.find(x => x.pk === c.pk); if (!pr) { pr = { cid: '', pk: c.pk, name: '', phone: c.phone, alt: '', tags: '', notes: '', dnc: false, updated: '' }; B.profiles.push(pr); } Object.assign(pr, { name: d.name, alt: d.alt, tags: d.tags.join(','), notes: d.notes, dnc: d.dnc, updated: 'এইমাত্র' }); c1.state(); build(); render(); }
+      if (B) { let pr = B.profiles.find(x => x.pk === c.pk); prevPr = pr ? Object.assign({}, pr) : null; wasNew = !pr; if (!pr) { pr = { cid: '', pk: c.pk, name: '', phone: c.phone, alt: '', tags: '', notes: '', dnc: false, updated: '' }; B.profiles.push(pr); } Object.assign(pr, { name: d.name, alt: d.alt, tags: d.tags.join(','), notes: d.notes, dnc: d.dnc, updated: 'এইমাত্র' }); c1.state(); build(); render(); }
     } catch (e) { console.error('c2 optimistic', e); }
     toast('💾 ' + (c.name || 'কাস্টমার') + '-এর প্রোফাইল সেভ হচ্ছে…');
     const r = await postToAPI({ action: 'custProfileSave', phoneKey: c.pk, phone: c.phone, name: d.name, alt: d.alt, tags: d.tags.join(','), notes: d.notes, dnc: d.dnc, by: partner() });
+    const okSave = !!(r && r.status !== 'error');
+    if (!okSave && B) {   // ধাপ ছ rollback: সার্ভারে সেভ হয়নি — আগে লোকালে যা দেখিয়েছিলাম তা ফেরত (রিলোড ব্যর্থ হলেও ভুল "সেভ হয়েছে" ভাব থাকবে না)
+      try { const i = B.profiles.findIndex(x => x.pk === c.pk); if (i >= 0) { if (wasNew) B.profiles.splice(i, 1); else if (prevPr) B.profiles[i] = prevPr; } c1.state(); build(); render(); } catch (e) { console.error('c2 rollback', e); }
+    }
     try { await c1.load(true); c1.state(); build(); render(); } catch (e) { console.error('c2 reload', e); }
     if (r && r.status !== 'error') { toast('✅ ' + (c.name || 'কাস্টমার') + '-এর প্রোফাইল সেভ হয়েছে'); if (X.dr && X.dr.pk === c.pk && $('cx-dr') && $('cx-dr').classList.contains('on')) drRender(); }
     else { toast('❌ সেভ হয়নি' + (window.__lastAPIErrorMsg ? ' (' + window.__lastAPIErrorMsg + ')' : '') + ' — আপনার লেখা সহ উইন্ডো ফিরিয়ে দিলাম, আবার সেভ চাপুন', 'error'); openDr(c.pk, d); }
@@ -29752,7 +29854,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   }
 
   // ───────── CSV ─────────
-  const csvQ = (v, txt) => { let s = String(v == null ? '' : v); if (txt && /^[=+\-@\t\r]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
+  const csvQ = v => window.__igxCsv.csvCell(v);
   function csvRows(L) {
     const SEGN = { new: 'New', repeat: 'Repeat', vip: 'VIP', dormant: 'Dormant', risk: 'Risk', due: 'Due', dnc: 'DoNotContact' };
     const head = ['Customer', 'Phone', 'Alt Phone', 'Delivered Orders', 'All Orders', 'Total Spent', 'Avg Order', 'First Order', 'Last Order', 'Avg Interval (days)', 'Due', 'Returns', 'Segments', 'Tags', 'Notes', 'District', 'Thana', 'Address', 'Do Not Contact'];
@@ -30300,6 +30402,46 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   setTimeout(() => { if ((window.liveSalesData || []).length) load(false).then(updateBadge); }, 5000);
   setTimeout(() => { if ((window.liveSalesData || []).length) load(false).then(updateBadge); }, 14000);
   setInterval(() => { try { if ($('page-courier-hub') && $('page-courier-hub').classList.contains('active')) return; if ((window.liveSalesData || []).length) load(false).then(updateBadge); } catch (e) {} }, 180000);
+  // ═══ গতি ধাপ ক: পেজ খোলার মুহূর্তেই নতুন ডিজাইন বসে — ডেটা আসার আগে পুরনো টেবিল আর দেখা যায় না ═══
+  (function () {
+    if (!document.getElementById('igx-sk-style')) {
+      const s = document.createElement('style'); s.id = 'igx-sk-style';
+      s.textContent = '.igx-sk{background:linear-gradient(90deg,var(--bg2,#0a0a0a) 25%,rgba(255,255,255,.07) 50%,var(--bg2,#0a0a0a) 75%);background-size:200% 100%;animation:igxsk 1.3s linear infinite;border-radius:12px;border:1px solid var(--border,#262626)}@keyframes igxsk{to{background-position:-200% 0}}@media(prefers-reduced-motion:reduce){.igx-sk{animation:none}}'
+        + '.igx-skg{display:grid;gap:10px;grid-template-columns:repeat(6,minmax(0,1fr));margin:0 0 14px}@media(max-width:1180px){.igx-skg{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(max-width:620px){.igx-skg{grid-template-columns:repeat(2,minmax(0,1fr))}}'
+        + '.igx-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}';
+      document.head.appendChild(s);
+    }
+    // কাঠামোর আকারের ফাঁকা বাক্স — "০" দেখানোর বদলে লোড হচ্ছে বোঝায়
+    window.igxSkel = function (kind) {
+      const box = (h) => '<div class="igx-sk" style="height:' + h + 'px"></div>';
+      let k = ''; for (let i = 0; i < 6; i++) k += box(76);
+      let l = ''; for (let i = 0; i < 5; i++) l += box(54);
+      return '<div role="status" aria-busy="true" aria-live="polite"><span class="igx-sr">লোড হচ্ছে…</span><div class="igx-skg">' + k + '</div><div style="display:grid;gap:8px">' + l + '</div></div>';
+    };
+    if (typeof window.loadLiveSales === 'function' && !window.__igxLlsDedupe) {
+      window.__igxLlsDedupe = true; const _l = window.loadLiveSales; let inflight = null, ep = -1, t0 = 0;
+      window.loadLiveSales = function () {
+        if (window.__igxBypass) return _l.apply(this, arguments);   // সংরক্ষিত কপি বসানোর ডাক — ভাগ হয় না
+        const e = window.__igxWE | 0;
+        if (inflight && ep === e && Date.now() - t0 < 20000) return inflight;   // একই অবস্থায় চলমান — একই ফল
+        ep = e; t0 = Date.now(); let p; try { p = Promise.resolve(_l.apply(this, arguments)); } catch (er) { p = Promise.reject(er); }
+        inflight = p; const clr = () => { if (inflight === p) inflight = null; }; p.then(clr, clr); return p;
+      };
+    }
+    const ps = window.showPage; if (typeof ps !== 'function') return;
+    window.showPage = function (id) {
+      if (id === 'courier-hub') {
+        try {
+          if (ensure()) {                       // .cm-on আগেই বসে → পুরনো টেবিল ঢাকা
+            const root = $('cm-root');
+            if (root && !root.firstElementChild) { if ((window.liveSalesData || []).length) { K1.key = ''; paint(); } else root.innerHTML = window.igxSkel(); }
+            try { load(false); } catch (e2) {}      // courBundle এখনই শুরু — সেলসের সাথে সমান্তরালে
+          }
+        } catch (e) { console.error('k1 early', e); }
+      }
+      return ps.apply(this, arguments);
+    };
+  })();
   window.__cr1 = { K1, build, load, paint, filtered, openDr, openCfg, updateBadge, syncGlobals, hook: f => hooks.push(f), nid };
 })();
 
@@ -31559,7 +31701,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     const A = filtList(scope()); if (!A.length) return toast('এক্সপোর্ট করার মতো অর্ডার নেই', 'error');
     const rows = [['অর্ডার', 'কাস্টমার', 'তারিখ', 'জেলা', 'কুরিয়ার', 'অবস্থা', 'গ্রাহক থেকে নেওয়া চার্জ', 'কুরিয়ার ডেলিভারি চার্জ', 'COD ফি', 'অন্যান্য কাটা', 'নেট ফল', 'তথ্যের উৎস']]
       .concat(A.map(x => [x.id, x.r.name || '', x.ts ? new Date(x.ts + TZ).toISOString().slice(0, 10) : '', x.dist, x.cn, x.st, x.entered, x.act ? x.del : '', x.act ? x.cod : '', x.act ? x.oth : '', x.act ? fall(x) : '', x.act ? 'আসল স্টেটমেন্ট' : x.man ? 'হাতে মার্ক' : 'স্টেটমেন্ট বাকি']));
-    const csv = '﻿' + rows.map(r => r.map(c => { const s = String(c == null ? '' : c); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }).join(',')).join('\r\n');
+    const csv = '﻿' + rows.map(r => r.map(window.__igxCsv.csvCell).join(',')).join('\r\n');
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })); a.download = 'delivery-analysis-' + new Date().toISOString().slice(0, 10) + '.csv'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
   }
   window.renderDeliveryAnalytics = function () { try { render(); } catch (e) { console.error('da5', e); try { old(); } catch (e2) {} } };
@@ -31686,6 +31828,10 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       <div class="sc-form">${Object.keys(NAME).map(n => `<label>${n}-এর ইমেইল (ঐচ্ছিক)<input class="form-input" type="email" id="sc-em-${n}" value="${esc(d.cfg.emails[n] || '')}" placeholder="name@gmail.com" ${ro}></label>`).join('')}<label class="sc-chk"><input type="checkbox" id="sc-nd" ${d.cfg.newDev ? 'checked' : ''} ${ro}> নতুন ডিভাইস থেকে লগইন হলে ইমেইল পাঠান</label></div>
       <button class="btn primary" data-sc="cfg" ${ro}>💾 সেভ (PIN লাগবে)</button></div>
     <div class="sc-card"><div class="sc-h">👥 ভূমিকা (Roles)</div><table class="sc-t"><thead><tr><th>পার্টনার</th><th>ভূমিকা</th><th>অবস্থা</th></tr></thead><tbody>${Object.keys(d.roles).map(n => `<tr><td>${esc(n)}</td><td>${esc(d.roles[n].role)}</td><td>${d.roles[n].active ? '<span class="sc-pill ok">Active</span>' : '<span class="sc-pill bad">Disabled</span>'}</td></tr>`).join('')}</tbody></table><p class="sc-hint" style="margin-top:8px">ভূমিকা বদলাতে Google Sheet-এর <b>🔐 Access_Roles</b> ট্যাবে লিখুন (Owner / Partner / ReadOnly; Active / Disabled)। ২ মিনিটের মধ্যে কার্যকর হয়। Owner: সব; Partner: ব্যবসার কাজ (কুরিয়ার credentials ও নিরাপত্তা-পরিবর্তন ছাড়া); ReadOnly: শুধু দেখা।</p></div>
+    <div class="sc-card" id="sc-cache"><div class="sc-h">⚡ এই ডিভাইসে দ্রুত-খোলার ক্যাশ <span class="sc-pill ${window.igxCache && window.igxCache.isOff() ? '' : 'ok'}" id="sc-cache-st">${window.igxCache && window.igxCache.isOff() ? 'বন্ধ' : (window.igxCache && window.igxCache.supported() ? 'চালু' : 'এই ব্রাউজারে নেই')}</span></div>
+      <p class="sc-p">পেজ দ্রুত খুলতে অর্ডার/কাস্টমার/কুরিয়ারের শেষ তথ্য এই ডিভাইসে <b>এনক্রিপ্ট করে</b> রাখা হয় (চাবি আপনার PIN থেকে, PIN জমা থাকে না)। পুরনো হলে ওপরে "সংরক্ষিত তথ্য" লেখা দেখায়, নতুন তথ্য আসামাত্র বদলে যায়। অন্যের/ভাগাভাগির ডিভাইসে বন্ধ রাখুন।</p>
+      <div class="sc-row"><button class="btn" onclick="(function(){var o=window.igxCache.isOff();window.igxCache.setOff(!o);var s=document.getElementById('sc-cache-st');s.textContent=!o?'বন্ধ':'চালু';s.className='sc-pill'+(!o?'':' ok');showToast(!o?'ক্যাশ বন্ধ ও মুছে ফেলা হয়েছে':'ক্যাশ চালু — পরের লগইন থেকে সংরক্ষণ শুরু');})()">🔁 চালু/বন্ধ করুন</button>
+      <button class="btn" onclick="window.igxCache.clearAll().then(function(){showToast('এই ডিভাইসের সংরক্ষিত তথ্য মুছে ফেলা হয়েছে')})">🗑️ এখনই মুছুন</button></div></div>
     <div class="sc-card"><div class="sc-h">🛡️ সিস্টেম অবস্থা</div><p class="sc-p">সার্ভার-সেশন যাচাই: <b>${esc(d.mode === 'on' ? 'চালু' : d.mode === 'log' ? 'শুধু লগ' : 'বন্ধ')}</b> · এই ডিভাইসের অটো-লক: <b>${(typeof igAutoLockMin === 'function') ? igAutoLockMin() : 10} মিনিট</b></p><p class="sc-hint">জরুরি উপায় (Apps Script এডিটরে চালাতে হয়): <code>securityEmergencyReset_Ismail</code> / <code>_Ashik</code> · <code>securityTotpReset_Ismail</code> / <code>_Ashik</code> · <code>securityLogVerify</code> · <code>securityLogAcknowledge</code> · <code>securityRevokeAllSessions</code> · <code>securityPanicClear</code> · <code>securityEnforceOn/Log/Off</code> · <code>securityRolesReset</code></p></div>`;
   }
   function vRs() {
@@ -31761,7 +31907,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     const a = t.dataset.sc;
     if (a === 'refresh') return load();
     if (a === 'lf') { S.lf = t.dataset.v; render(); return; }
-    if (a === 'csv') { const rows = logRows(); const q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"'; const csv = '﻿' + 'সময়,ঘটনা,পার্টনার,ডিভাইস,বিবরণ\n' + rows.map(r => [r.t, evInfo(r.ev)[1], r.p, r.d, r.n].map(q).join(',')).join('\n'); const b = new Blob([csv], { type: 'text/csv;charset=utf-8' }), u = URL.createObjectURL(b), x = document.createElement('a'); x.href = u; x.download = 'security_log.csv'; x.click(); setTimeout(() => URL.revokeObjectURL(u), 3000); return; }
+    if (a === 'csv') { const rows = logRows(); const q = window.__igxCsv.csvCell; const csv = '﻿' + 'সময়,ঘটনা,পার্টনার,ডিভাইস,বিবরণ\n' + rows.map(r => [r.t, evInfo(r.ev)[1], r.p, r.d, r.n].map(q).join(',')).join('\n'); const b = new Blob([csv], { type: 'text/csv;charset=utf-8' }), u = URL.createObjectURL(b), x = document.createElement('a'); x.href = u; x.download = 'security_log.csv'; x.click(); setTimeout(() => URL.revokeObjectURL(u), 3000); return; }
     if (a === 'logverify') { if (S.vbusy) return; S.vbusy = true; render(); const r = await postToAPI({ action: 'secLogVerify' }); S.vbusy = false; if (r && r.status === 'success') S.vr = r; await load(true); return; }
     if (a === 'tf-on') { const pin = await _askPartnerPin('২-ধাপ চালু করতে আপনার PIN দিন'); if (!pin) return; const r = await postToAPI({ action: 'secTotpSetup', pin }); if (r && r.status === 'success') showSetup(r); return; }
     if (a === 'tf-rc') { const q = await askPinCode('নতুন রিকভারি কোড — পুরনোগুলো বাতিল হবে', true); if (!q) return; const r = await postToAPI({ action: 'secTotpRcNew', pin: q.pin, code: q.code }); if (r && r.status === 'success') { showRecovery(r.recovery); await load(true); } return; }
@@ -31853,7 +31999,8 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : v; } catch (e) { return d; } };
   const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
-  const dayOf = ts => new Date(ts + TZ).toISOString().slice(0, 10);
+  const _dayMemo = new Map();                       // ঙ: দিনের কী → লেখা; ফলাফল আগের মতোই
+  const dayOf = ts => { const k = Math.floor((ts + TZ) / 864e5); let v = _dayMemo.get(k); if (v === undefined) { v = new Date(ts + TZ).toISOString().slice(0, 10); if (_dayMemo.size < 5000) _dayMemo.set(k, v); } return v; };
   const nidF = v => { const f = window.__cr1 && window.__cr1.nid; return f ? f(v) : (String(v == null ? '' : v).trim().replace(/^#+/, '').replace(/^0+(?=\d)/, '') || '0'); };
   const SAL_CAT = 'Salesman Pay (কমিশন/বেতন)';
   const MN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -32311,7 +32458,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 
   // ── সঠিক CSV পার্সার: কোটের ভেতরে কমা/নতুন লাইন/"" ঠিকঠাক; কমা, সেমিকোলন বা ট্যাব ডিলিমিটার নিজে চেনে ──
   function parseCSV(text) {
-    text = String(text || '').replace(/^﻿/, '');
+    text = igxUnwrap(String(text || '').replace(/^﻿/, ''));
     // ডিলিমিটার: প্রথম (কোটের বাইরের) লাইনে সবচেয়ে বেশি যেটি
     let first = '', q = false;
     for (let i = 0; i < text.length && i < 20000; i++) { const c = text[i]; if (c === '"') q = !q; if (!q && (c === '\n' || c === '\r')) break; first += c; }
@@ -32377,6 +32524,78 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     S5.lastFailed = out.failedRows; return out;
   }
   S5.importOrders = importOrders;
+
+  // ═══════════════════════════════════════════════════════════════════
+  // 🚀 শেয়ার্ড ইমপোর্ট ইঞ্জিন (Inventory / Partners / Investors / Courier Tracking)
+  //   • ৩০০টি করে ভাগ করে পাঠায় · প্রতি ভাগের নিজস্ব cid (রিট্রাই হলেও ডুপ্লিকেট নয়)
+  //   • থামান বাটন · ভুল সারি কারণসহ তালিকা + ব্যর্থ-সারির CSV
+  // ═══════════════════════════════════════════════════════════════════
+  async function importRows(action, items, o) {
+    o = o || {};
+    const CH = o.chunk || 300, out = { added: 0, failed: 0, skipped: [], cancelled: false, msg: '', failedRows: [], dup: 0 };
+    S5.cancel = false; let done = 0; const batch = uid();
+    for (let s = 0; s < items.length; s += CH) {
+      if (S5.cancel) { out.cancelled = true; for (let k = s; k < items.length; k++) { out.failed++; out.failedRows.push(items[k]); } break; }
+      const part = items.slice(s, s + CH), last = s + CH >= items.length;
+      const rows = part.map((p, k) => Object.assign({}, p, { i: s + k }));
+      const pl = Object.assign({ action, rows, cid: batch + '_' + (s / CH) }, o.extra || {});
+      if (o.defer) pl.defer = !last;
+      const r = await bigPost(pl);
+      if (!r.ok) { out.msg = r.msg || 'সার্ভারে ত্রুটি'; for (let k = s; k < items.length; k++) { out.failed++; out.failedRows.push(items[k]); } break; }
+      const d = r.data || {};
+      out.added += (d.added != null ? d.added : (d.updated || 0));
+      if (d.duplicate) out.dup++;
+      if (Array.isArray(d.skipped)) d.skipped.forEach(x => { out.skipped.push({ i: x.i, why: x.why }); out.failed++; if (items[x.i] !== undefined) out.failedRows.push(items[x.i]); });
+      else { const n = (Number(d.skipped) || 0) + (Number(d.locked) || 0); if (n) { out.failed += n; (d.reasons || []).forEach(w => out.skipped.push({ i: -1, why: w })); if (!(d.reasons || []).length) out.skipped.push({ i: -1, why: n + 'টি সারি সার্ভার বাদ দিয়েছে' }); } }
+      done += part.length; if (o.onProg) try { o.onProg(done, items.length); } catch (e) {}
+    }
+    S5.lastFailed = out.failedRows; return out;
+  }
+  S5.importRows = importRows;
+  const esc = v => String(v == null ? '' : v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  S5.dlFailed = function (name) {
+    const rows = S5.lastFailed || []; if (!rows.length) return;
+    const keys = []; rows.forEach(r => Object.keys(r).forEach(k => { if (k !== 'i' && keys.indexOf(k) < 0) keys.push(k); }));
+    if (typeof _downloadCSV === 'function') _downloadCSV([keys].concat(rows.map(r => keys.map(k => r[k]))), name || 'failed-rows');
+  };
+  // পুরো UI: প্রোগ্রেস বার + থামান বাটন + ফলাফল-প্যানেল
+  S5.runUI = async function (c) {
+    const $ = id => document.getElementById(id), p = c.pfx;
+    const prog = $(p + '-imp-progress-wrap'), bar = $(p + '-imp-progress-bar'), txt = $(p + '-imp-progress-text'), res = $(p + '-imp-result'), btn = $(p + '-imp-submit-btn');
+    if (prog) prog.style.display = 'block'; if (res) res.style.display = 'none';
+    let sb = $(p + '-imp-stop');
+    if (!sb && prog) { sb = document.createElement('button'); sb.id = p + '-imp-stop'; sb.type = 'button'; sb.className = 'btn'; sb.style.cssText = 'margin-top:10px;'; prog.appendChild(sb); }
+    if (sb) { sb.disabled = false; sb.textContent = '⏹ থামান'; sb.onclick = () => { S5.cancel = true; sb.disabled = true; sb.textContent = 'থামানো হচ্ছে…'; }; }
+    const total = c.rows.length, t0 = Date.now();
+    if (bar) bar.style.width = '4%'; if (txt) txt.textContent = '0/' + total + ' পাঠানো হচ্ছে…';
+    const r = await importRows(c.action, c.rows, { extra: c.extra, chunk: c.chunk, defer: c.defer, onProg: (d, n) => { if (bar) bar.style.width = Math.max(4, Math.round(d / n * 100)) + '%'; if (txt) txt.textContent = d + '/' + n + ' পাঠানো হয়েছে…'; } });
+    const secs = ((Date.now() - t0) / 1000).toFixed(1);
+    if (prog) prog.style.display = 'none'; if (bar) bar.style.width = '100%';
+    if (r.added > 0 && c.after) { try { c.after(); } catch (e) {} }
+    const full = !r.failed && !r.cancelled && !r.msg;
+    if (res) {
+      res.style.display = 'block';
+      const col = full ? ['rgba(34,201,122,0.1)', 'rgba(34,201,122,0.3)', 'var(--green)'] : ['rgba(229,170,60,0.1)', 'rgba(229,170,60,0.35)', 'var(--gold,#CDA935)'];
+      res.style.cssText = 'display:block;padding:12px;border-radius:8px;background:' + col[0] + ';border:1px solid ' + col[1] + ';color:' + col[2] + ';font-size:13px;font-weight:600;line-height:1.7;';
+      let h = (full ? '✅ ' : '⚠️ ') + r.added + 'টি ' + esc(c.label || 'সারি') + ' ' + esc(c.verb || 'সফলভাবে যুক্ত হয়েছে') + ' (' + secs + ' সেকেন্ড)';
+      if (r.dup) h += '<br><span style="font-weight:400">ℹ️ ' + r.dup + 'টি ভাগ আগেই সেভ হয়েছিল — ডুপ্লিকেট করা হয়নি</span>';
+      if (r.cancelled) h += '<br>⏹ আপনি থামিয়েছেন — বাকিগুলো পাঠানো হয়নি';
+      if (r.msg) h += '<br>❌ ' + esc(r.msg) + ' — বাকি সারিগুলো পাঠানো যায়নি';
+      if (r.failed) {
+        h += '<br>' + r.failed + 'টি সারি যায়নি';
+        const rs = r.skipped.slice(0, 8).map(x => '<li style="font-weight:400">' + (x.i >= 0 ? 'সারি ' + (x.i + 1) + ': ' : '') + esc(x.why) + '</li>').join('');
+        if (rs) h += '<ul style="margin:4px 0 0 18px;padding:0;text-align:left">' + rs + (r.skipped.length > 8 ? '<li style="font-weight:400">…আরও ' + (r.skipped.length - 8) + 'টি</li>' : '') + '</ul>';
+        if (r.failedRows.length) h += '<div style="margin-top:8px"><button type="button" class="btn" id="' + p + '-imp-failed">⬇️ ব্যর্থ সারির CSV</button></div>';
+      }
+      if (!full) h += '<div style="margin-top:8px"><button type="button" class="btn" id="' + p + '-imp-done">বন্ধ করুন</button></div>';
+      res.innerHTML = h;
+      const fb = $(p + '-imp-failed'); if (fb) fb.onclick = () => S5.dlFailed(c.failName || ('failed-' + p));
+      const db = $(p + '-imp-done'); if (db) db.onclick = () => { try { closeModal(c.modal); } catch (e) {} try { c.reset && c.reset(); } catch (e) {} };
+    }
+    if (full) setTimeout(() => { try { closeModal(c.modal); c.reset && c.reset(); if (typeof showToast === 'function') showToast(c.doneToast || '✅ Import সম্পন্ন!', 'success'); } catch (e) {} }, 1800);
+    else if (typeof showToast === 'function') showToast((r.added ? r.added + 'টি যুক্ত হয়েছে' : 'কিছুই যুক্ত হয়নি') + (r.failed ? ' · ' + r.failed + 'টি যায়নি' : ''), r.added ? 'info' : 'error');
+    return r;
+  };
 })();
 
 </script>
@@ -33028,6 +33247,109 @@ ${D.dist.length ? `<h2>📍 জেলা অনুযায়ী</h2>${tb(['জ
   try { const p = $('page-dashboard'); if (p) new MutationObserver(() => { if (visible()) { later(80); load(false); } }).observe(p, { attributes: true, attributeFilter: ['class'] }); } catch (e) {}
   window.IGD4 = { render, pace, eff, load, state: ST, reportHTML, openReport, openTarget, openDigest, snapshot };
   ensure(); later(500); setTimeout(() => { if (visible()) load(false); }, 900);
+})();
+</script>
+
+<!-- ═══ 📱 ফোন লেয়ার (ধাপ চ) — শুধু ≤768px; ডেস্কটপ অপরিবর্তিত ═══ -->
+<style id="igx-mobile">
+.igx-m-only{display:none}
+#igx-bnav,#igx-search-btn{display:none}
+@media (max-width:768px){
+  html{-webkit-text-size-adjust:100%;text-size-adjust:100%;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+  body{min-height:100vh;min-height:100dvh}
+  @supports (height:100dvh){.sidebar{height:100dvh}}
+  .sidebar{padding-bottom:calc(20px + env(safe-area-inset-bottom));overscroll-behavior:contain;overflow-y:auto;-webkit-overflow-scrolling:touch}
+  .igx-m-only{display:flex;gap:8px;flex-wrap:wrap;margin:14px 14px 24px}
+  .igx-m-only .btn{flex:1 1 120px;justify-content:center}
+  /* উপরের বার: সংক্ষিপ্ত — ☰ নাম … 🔄 🔍 🌗 🔔 🔒 */
+  .topbar{height:calc(var(--header-h) + env(safe-area-inset-top));padding:env(safe-area-inset-top) max(8px,env(safe-area-inset-right)) 0 max(8px,env(safe-area-inset-left));gap:6px}
+  .topbar > div:nth-child(2){min-width:0;flex:1 1 auto}
+  .topbar-title{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .topbar-sub,#bd-clock,.live-badge{display:none!important}
+  .topbar-right{gap:4px;flex:0 0 auto;margin-left:auto;min-width:0}
+  .menu-toggle{width:40px;height:40px;flex:0 0 40px;font-size:18px}
+  .topbar .icon-btn,.topbar .theme-toggle-btn{flex:0 0 auto}
+  #igx-search-btn{display:flex}
+  .search-box{display:none!important}
+  body.igx-sopen .search-box{display:flex!important;position:fixed;left:8px;right:8px;top:calc(var(--header-h) + env(safe-area-inset-top) + 6px);z-index:140;width:auto;box-shadow:0 8px 28px rgba(0,0,0,.45);background:var(--bg2)}
+  body.igx-sopen .search-box input{width:100%}
+  /* ছোট ফোন: আরও কমপ্যাক্ট */
+  .content{padding-bottom:calc(84px + env(safe-area-inset-bottom))!important}
+  /* টোস্ট: নিচের বারের ওপরে, পূর্ণ প্রস্থ, সর্বোচ্চ ২টি */
+  .toast-container{left:10px;right:10px;bottom:calc(74px + env(safe-area-inset-bottom));align-items:stretch}
+  .toast{min-width:0;width:100%;padding:10px 12px}
+  .toast-container .toast:nth-last-child(n+2){display:none}
+  #lock-btn{display:none!important}
+  /* iPhone: ১৬px-এর কম লেখার ঘরে ফোকাস করলে স্ক্রিন জুম হয় — আটকাই */
+  input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file]),select,textarea{font-size:16px!important}
+  /* আঙুলের মাপ */
+  .btn,button,.icon-btn,select,.nav-item,input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file]){min-height:40px}
+  table .btn,table button,table .icon-btn{min-height:36px;min-width:36px}
+  input[type=checkbox],input[type=radio]{width:20px;height:20px}
+  .icon-btn{min-width:40px}
+  /* নিচের নেভিগেশন */
+  #igx-bnav{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:120;background:var(--bg2);border-top:1px solid var(--border);padding:4px max(4px,env(safe-area-inset-right)) calc(4px + env(safe-area-inset-bottom)) max(4px,env(safe-area-inset-left));box-shadow:0 -6px 20px rgba(0,0,0,.25)}
+  #igx-bnav button{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:none;border:0;color:var(--text3);font:600 11px/1.2 'Inter','Hind Siliguri','Noto Sans Bengali',sans-serif;padding:6px 2px;min-height:50px;border-radius:10px;cursor:pointer}
+  #igx-bnav button svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  #igx-bnav button.on{color:var(--gold);background:rgba(205,169,53,.10)}
+  #igx-bnav button span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  body.igx-kb #igx-bnav{display:none}
+  /* ধাপ চ-২: ☰ দেখা যাক, ছোট ট্যাপ-জায়গা বড় করি, কুরিয়ার কার্ড ফোনে ২-কলাম */
+  .menu-toggle{color:var(--text)!important}
+  a.s4-wa{display:inline-flex;align-items:center;justify-content:center;min-width:34px;min-height:34px;margin-left:2px}
+  button.cm-btn,.cm-btn{min-width:36px;min-height:36px}
+  button.b3{min-height:40px}
+  #page-cashflow .cf-chip{min-height:36px}
+  .cm-cs{display:grid;grid-template-columns:1fr 1fr;overflow-x:visible;gap:8px}
+  .cm-cc{min-width:0}
+  body.igx-kb .content{padding-bottom:12px!important}
+}
+@media (max-width:480px){
+  #current-partner-badge,.topbar .theme-toggle-btn{display:none!important}
+}
+</style>
+<nav id="igx-bnav" aria-label="মূল মেনু"></nav>
+<script>
+/* 📱 ফোন লেয়ার: নিচের নেভিগেশন (সাইডবারের আসল বাটন ক্লিক করে — অনুমতি/লুকানো বাটনের নিয়ম একই থাকে), সার্চ আইকন, কীবোর্ড খুললে বার লুকানো */
+(function () {
+  try {
+    const nav = document.getElementById('igx-bnav'); if (!nav) return;
+    const ITEMS = [['dashboard', 'ড্যাশবোর্ড'], ['sales', 'সেলস'], ['crm', 'কাস্টমার'], ['courier-hub', 'কুরিয়ার']];
+    const src = id => [...document.querySelectorAll('#sidebar .nav-item')].find(e => (e.getAttribute('onclick') || '').indexOf("showPage('" + id + "'") === 0);
+    const MORE = '<svg viewBox="0 0 24 24" aria-hidden="true"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>';
+    let sig = '';
+    const narrow = () => { try { return window.matchMedia('(max-width:768px)').matches; } catch (e) { return false; } };
+    function build() {
+      if (!narrow()) { sig = ''; return; }          // ডেস্কটপে কিছুই করি না (নিচের বার CSS-এ লুকানো)
+      const parts = [];
+      ITEMS.forEach(([id, label]) => { const s = src(id); if (!s || getComputedStyle(s).display === 'none') return; parts.push({ id, label, s, on: s.classList.contains('active') }); });
+      const key = parts.map(p => p.id + (p.on ? '*' : '')).join('|'); if (key === sig) return; sig = key;
+      nav.textContent = '';
+      parts.forEach(p => {
+        const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', p.label); if (p.on) { b.className = 'on'; b.setAttribute('aria-current', 'page'); }
+        const ic = p.s.querySelector('svg'); if (ic) b.appendChild(ic.cloneNode(true));
+        const t = document.createElement('span'); t.textContent = p.label; b.appendChild(t);
+        b.onclick = () => { try { p.s.click(); } catch (e) {} };
+        nav.appendChild(b);
+      });
+      const m = document.createElement('button'); m.type = 'button'; m.setAttribute('aria-label', 'সব মেনু'); m.innerHTML = MORE + '<span>মেনু</span>'; m.onclick = () => { try { toggleSidebar(); } catch (e) {} }; nav.appendChild(m);
+    }
+    let tm = null; const later = () => { clearTimeout(tm); tm = setTimeout(build, 60); };
+    const sb = document.getElementById('sidebar'); if (sb) new MutationObserver(later).observe(sb, { attributes: true, subtree: true, attributeFilter: ['class', 'style'] });
+    window.addEventListener('resize', later); later(); setTimeout(build, 1500);
+    // সার্চ আইকন (সার্চ বক্স ফোনে লুকানো থাকে; আইকনে চাপলে নামে)
+    const sbox = document.querySelector('.topbar .search-box');
+    if (sbox) {
+      const bt = document.createElement('div'); bt.className = 'icon-btn'; bt.id = 'igx-search-btn'; bt.title = 'সার্চ'; bt.setAttribute('role', 'button'); bt.setAttribute('aria-label', 'সার্চ'); bt.textContent = '🔍';
+      bt.onclick = () => { const o = document.body.classList.toggle('igx-sopen'); if (o) { const i = sbox.querySelector('input'); i && i.focus(); } };
+      sbox.parentNode.insertBefore(bt, sbox);
+      document.addEventListener('click', e => { if (document.body.classList.contains('igx-sopen') && !sbox.contains(e.target) && e.target !== bt) document.body.classList.remove('igx-sopen'); }, true);
+    }
+    // কীবোর্ড খোলা (ফোকাস) → নিচের বার লুকাও
+    const isF = e => e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) && !/^(checkbox|radio|button|submit|range|color|file)$/.test(e.target.type || '');
+    document.addEventListener('focusin', e => { if (narrow() && isF(e)) document.body.classList.add('igx-kb'); });
+    document.addEventListener('focusout', () => { if (!narrow() && !document.body.classList.contains('igx-kb')) return; setTimeout(() => { const a = document.activeElement; if (!a || !/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) document.body.classList.remove('igx-kb'); }, 120); });
+  } catch (e) { console.error('igx-mobile', e); }
 })();
 </script>
 
