@@ -614,6 +614,8 @@ tbody td.muted{color:var(--text3);}
     padding:0!important;width:210mm!important;max-width:none!important;min-height:296.6mm!important;margin:0!important;zoom:1!important;box-shadow:none!important;
   }
   #modal-invoice .modal-body{ padding:0!important; }
+  #iv-box{ height:auto!important; overflow:visible!important; width:auto!important; }
+  #iv-scale{ transform:none!important; width:auto!important; }
   #inv-war-ctrl,#inv-sig-ctrl{ display:none!important; }
   html,body{ background:#fff!important; height:auto!important; min-height:0!important; overflow:visible!important; }
   #modal-invoice .modal,#modal-invoice .modal-body{ max-height:none!important; height:auto!important; overflow:visible!important; background:#fff!important; transform:none!important; }
@@ -1735,6 +1737,14 @@ tbody td.muted{color:var(--text3);}
           <span style="font-weight:600;color:var(--text);">ASHIKUR RAHMAN</span>
           <span style="margin-left:auto;font-size:10px;color:var(--text3);">Partner</span>
         </div>
+        <div class="partner-login-chip" id="chip-EMP" onclick="selectPartner('EMP')" style="border-color:rgba(205,169,53,.4);">
+          <div style="width:10px;height:10px;border-radius:50%;background:var(--gold);flex-shrink:0;"></div>
+          <span style="font-weight:600;color:var(--text);">👔 কর্মী লগইন</span>
+          <span style="margin-left:auto;font-size:10px;color:var(--text3);">Username + PIN</span>
+        </div>
+        <div id="emp-login-row" style="display:none;">
+          <input id="emp-username" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="24" placeholder="আপনার ইউজারনেম (যেমন rahim01)" aria-label="ইউজারনেম" style="width:100%;box-sizing:border-box;font-size:16px;padding:11px 12px;border-radius:10px;border:1px solid var(--border);background:var(--bg3);color:var(--text);font-family:inherit;">
+        </div>
       </div>
     </div>
 
@@ -1821,7 +1831,7 @@ tbody td.muted{color:var(--text3);}
         <span style="opacity:.65;">পদবী বদলালে এই ব্রাউজারে মনে থাকবে</span>
         <button id="inv-qr-btn" type="button" onclick="invToggleQr()" class="btn" style="padding:4px 10px;font-size:12px;">📱 QR: দেখাচ্ছে ✓</button>
       </div>
-      <div id="invoice-print-area" class="iv-page" style="width:794px;max-width:100%;min-height:1122px;display:flex;flex-direction:column;margin:0 auto;box-sizing:border-box;padding:0;background:#ffffff;font-family:'Inter','Hind Siliguri','Noto Sans Bengali','Plus Jakarta Sans',sans-serif;font-size:13.5px;line-height:1.6;color:#111a2e;letter-spacing:0;font-weight:600;text-rendering:optimizeLegibility;-webkit-font-smoothing:antialiased;">
+      <div id="iv-box" style="width:100%;overflow:hidden;position:relative;"><div id="iv-scale" style="width:794px;transform-origin:0 0;"><div id="invoice-print-area" class="iv-page" style="width:794px;max-width:none;min-height:1122px;display:flex;flex-direction:column;margin:0 auto;box-sizing:border-box;padding:0;background:#ffffff;font-family:'Inter','Hind Siliguri','Noto Sans Bengali','Plus Jakarta Sans',sans-serif;font-size:13.5px;line-height:1.6;color:#111a2e;letter-spacing:0;font-weight:600;text-rendering:optimizeLegibility;-webkit-font-smoothing:antialiased;">
         <style>
           /* ═══ A4 পেজ (210×297mm = 794×1122px @96dpi): ১:১ স্কেলে, জুম ছাড়া। --u (স্পেসিং ফ্যাক্টর) JS নিজে ঠিক করে — কনটেন্ট কম হলে ফাঁকা জায়গা সমানভাবে ছড়িয়ে পেজ ভরে, বেশি হলে ধীরে ধীরে কমে। অতি বেশি হলে .iv-sm (ছোট ফন্ট) ═══ */
           /* অ্যাপের গ্লোবাল রিসেটের কপি — যাতে অ্যাপ, প্রিন্ট-উইন্ডো ও PNG-তে একই মাপ আসে */
@@ -1965,7 +1975,7 @@ tbody td.muted{color:var(--text3);}
         </div>
         <div style="height:4px;background:linear-gradient(90deg,#c9a24a 0,#0f2a5c 28%,#0f2a5c 100%);"></div>
 
-      </div>
+      </div></div></div>
     </div>
   </div>
 </div>
@@ -2047,6 +2057,49 @@ tbody td.muted{color:var(--text3);}
 </div>
 
 <!-- কুরিয়ার API Credentials Settings Modal -->
+<div class="modal-overlay" id="modal-user">
+  <div class="modal-box" style="max-width:520px;">
+    <div class="modal-header"><span class="modal-title" id="usr-form-title">➕ নতুন কর্মী</span><button class="modal-close" onclick="closeModal('user')">✕</button></div>
+    <div class="modal-body">
+      <input type="hidden" id="usr-id">
+      <div class="form-group"><label class="form-label">কর্মীর নাম *</label><input class="form-input" id="usr-name" maxlength="60" placeholder="যেমন: রহিম উদ্দিন"></div>
+      <div class="form-group"><label class="form-label">ইউজারনেম * <span style="font-weight:400;color:var(--text3);">(লগইনে লাগবে; ছোট ইংরেজি অক্ষর দিয়ে শুরু, ৩–২৪ অক্ষর)</span></label><input class="form-input" id="usr-username" maxlength="24" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="যেমন: rahim01"></div>
+      <div class="form-group"><label class="form-label">ভূমিকা *</label><select class="form-select" id="usr-role" onchange="usrRoleChanged()"></select><div id="usr-role-desc" style="font-size:11px;color:var(--text3);margin-top:4px;"></div></div>
+      <div class="form-group" id="usr-smid-g" style="display:none;"><label class="form-label">Salesman ID * <span style="font-weight:400;color:var(--text3);">(Salesmen পেজের আইডি, যেমন SM-001)</span></label><input class="form-input" id="usr-smid" maxlength="20" placeholder="SM-001"></div>
+      <div class="form-group"><label class="form-label">টাকার তথ্য দেখা (কেনা-দাম, লাভ, পার্টনার-ভাগ)</label><select class="form-select" id="usr-money"><option value="">ভূমিকা অনুযায়ী (ডিফল্ট)</option><option value="Y">হ্যাঁ — দেখতে পারবে</option><option value="N">না — সার্ভার থেকেই লুকানো</option></select></div>
+      <div class="form-group"><label class="form-label">Approval Limit (৳) <span style="font-weight:400;color:var(--text3);">(ফাঁকা = ০; পরের ধাপে অনুমোদনে কাজে লাগবে)</span></label><input class="form-input" id="usr-limit" inputmode="numeric" placeholder="যেমন: 20000"></div>
+      <details style="margin-bottom:12px;"><summary style="cursor:pointer;font-size:12px;color:var(--gold);">⚙️ উন্নত: অতিরিক্ত অনুমতি (সাধারণত দরকার হয় না)</summary>
+        <div id="usr-extra" style="margin-top:8px;max-height:220px;overflow:auto;border:1px solid var(--border);border-radius:8px;padding:8px;"></div>
+        <div style="font-size:11px;color:var(--text3);margin-top:4px;">টাকার তথ্যের সাথে জড়িত অনুমতি টাকার সুইচ ছাড়া কাজ করে না।</div></details>
+      <div class="form-group"><label class="form-label">মন্তব্য (ঐচ্ছিক)</label><input class="form-input" id="usr-note" maxlength="200"></div>
+      <div id="usr-form-err" style="color:var(--red);font-size:12px;min-height:16px;"></div>
+    </div>
+    <div class="modal-footer"><button class="btn" onclick="closeModal('user')">বাতিল</button><button class="btn btn-gold" onclick="usrSave()">💾 সংরক্ষণ (PIN লাগবে)</button></div>
+  </div>
+</div>
+<div class="modal-overlay" id="modal-custown">
+  <div class="modal-box" style="max-width:560px;">
+    <div class="modal-header"><span class="modal-title">🧭 কাস্টমার মালিকানা</span><button class="modal-close" onclick="closeModal('custown')">✕</button></div>
+    <div class="modal-body">
+      <div class="mp-sub" style="margin-bottom:8px;line-height:1.6;">কাস্টমার তার <b>প্রথম অর্ডার করা সেলসম্যানের</b>। অন্য সেলসম্যান ওই নম্বরে অর্ডার করতে পারে না। কোম্পানির পুরনো কাস্টমার (সেলসম্যান ছাড়া অর্ডার) কেউ নিতে পারে না — এখান থেকে দিতে হয়। বদলাতে আপনার PIN লাগবে।</div>
+      <div style="display:flex;gap:6px;margin-bottom:10px;"><input class="form-input" id="co-q" placeholder="ফোন নম্বর খুঁজুন (01XXXXXXXXX)" inputmode="numeric" onkeydown="if(event.key==='Enter')coSearch()"><button class="btn" onclick="coSearch()">🔎</button></div>
+      <div id="co-body" style="max-height:55vh;overflow:auto;"></div>
+    </div>
+    <div class="modal-footer"><button class="btn" onclick="closeModal('custown')">বন্ধ</button></div>
+  </div>
+</div>
+<div class="modal-overlay" id="modal-user-pin">
+  <div class="modal-box" style="max-width:420px;">
+    <div class="modal-header"><span class="modal-title">🔑 অস্থায়ী PIN</span><button class="modal-close" onclick="usrClosePin()">✕</button></div>
+    <div class="modal-body" style="text-align:center;">
+      <div id="usr-pin-who" style="font-size:13px;color:var(--text2);margin-bottom:8px;"></div>
+      <div id="usr-pin-val" style="font-size:34px;font-weight:800;letter-spacing:6px;color:var(--gold);padding:10px 0;user-select:all;"></div>
+      <div style="font-size:12px;color:var(--red);margin:6px 0;line-height:1.5;">⚠️ এই PIN শুধু <b>এখন একবার</b> দেখানো হচ্ছে — বন্ধ করলে আর দেখা যাবে না। কর্মীকে জানিয়ে দিন; প্রথম লগইনে সে নিজের PIN সেট করবে।</div>
+      <div style="font-size:11px;color:var(--text3);line-height:1.5;">লগইন: লক-স্ক্রিনে <b>👔 কর্মী লগইন</b> → ইউজারনেম + এই PIN</div>
+    </div>
+    <div class="modal-footer"><button class="btn" onclick="usrCopyPin()">📋 কপি</button><button class="btn btn-gold" onclick="usrClosePin()">বুঝেছি, বন্ধ করুন</button></div>
+  </div>
+</div>
 <div class="modal-overlay" id="modal-courier-settings">
   <div class="modal" style="max-width:440px;">
     <div class="modal-header">
@@ -2292,13 +2345,73 @@ tbody td.muted{color:var(--text3);}
 .pr-line.s{grid-template-columns:1fr 90px 1fr 34px;}
 .pr-pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:700;background:var(--bg3);}
 .pr-mini{padding:3px 7px !important;font-size:12px !important;}
+.usr-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px;}
+.usr-card{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:14px;}
+.usr-card.usr-off{opacity:.7;border-style:dashed;}
+.usr-top{display:flex;justify-content:space-between;gap:8px;align-items:flex-start;margin-bottom:8px;}
+.usr-name{font-size:15px;font-weight:700;color:var(--text);}
+.usr-sub{font-size:11px;color:var(--text3);margin-top:2px;word-break:break-all;}
+.usr-badge{display:inline-block;font-size:10px;font-weight:700;padding:2px 8px;border-radius:999px;border:1px solid var(--border);color:var(--text2);margin-bottom:3px;}
+.usr-badge.on{color:var(--green);border-color:rgba(52,209,116,.4);}
+.usr-badge.off{color:var(--red);border-color:rgba(255,90,90,.4);}
+.usr-meta{font-size:12px;color:var(--text2);margin:3px 0;}
+.usr-btns{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;}
+.usr-btns .btn{font-size:11px;padding:6px 9px;}
+#emp-login-row{margin-top:2px;}
+body.emp-user #current-partner-badge{max-width:60vw;}
+.apv-card{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:12px 14px;margin-bottom:10px}
+.apv-flag{color:var(--orange,#e8a33d);border:1px solid var(--orange,#e8a33d);font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;white-space:nowrap}
+.apv-it{display:flex;justify-content:space-between;gap:8px;font-size:13px;padding:5px 0;border-top:1px dashed var(--border);color:var(--text2)}
+.apv-it.low{color:var(--orange,#e8a33d)}
+.apv-act{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.apv-act .btn{flex:1 1 130px}
+.apv-why{display:none;margin-top:8px}
+.apv-why.on{display:block}
+.ea-bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.ea-bar .form-select,.ea-bar .form-input{flex:1 1 150px;min-width:0}
+.ea-chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.ea-chip{font-size:12px;padding:5px 11px;border-radius:999px;border:1px solid var(--border);color:var(--text2);background:var(--bg2);cursor:pointer}
+.ea-chip.on{color:var(--gold);border-color:var(--gold);background:rgba(205,169,53,.10)}
+.ea-row{display:grid;grid-template-columns:26px 1fr;gap:8px;padding:9px 4px;border-bottom:1px solid var(--border)}
+.ea-row .ea-ic{font-size:16px;text-align:center}
+.ea-row .ea-t{font-size:13px;color:var(--text);line-height:1.45;word-break:break-word}
+.ea-row .ea-m{font-size:11px;color:var(--text3);margin-top:2px}
+.ea-row.alert .ea-t{color:var(--red)}
+body.emp-user #page-approvals .form-input{font-size:16px}
+.mp-tabs{display:flex;gap:6px;margin:0 0 12px;flex-wrap:wrap}
+.mp-tabs button{flex:1 1 0;min-width:96px;background:var(--bg2);border:1px solid var(--border);color:var(--text2);border-radius:10px;padding:10px 8px;font:600 13px/1.2 inherit;cursor:pointer}
+.mp-tabs button.on{color:var(--gold);border-color:var(--gold);background:rgba(205,169,53,.10)}
+.mp-chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.mp-chip{font-size:11px;padding:4px 10px;border-radius:999px;border:1px solid var(--border);color:var(--text2)}
+.mp-card{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:12px 14px;margin-bottom:10px}
+.mp-row{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.mp-name{font-weight:700;color:var(--text);font-size:14px}
+.mp-sub{font-size:12px;color:var(--text3);margin-top:2px}
+.mp-st{font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;border:1px solid var(--border);white-space:nowrap}
+.mp-st.pend{color:var(--gold);border-color:rgba(205,169,53,.5)} .mp-st.ok{color:var(--green);border-color:rgba(52,209,116,.4)} .mp-st.bad{color:var(--red);border-color:rgba(255,90,90,.4)}
+.mp-warn{margin-top:6px;font-size:12px;color:var(--orange,#e8a33d)}
+.mp-line{display:grid;grid-template-columns:1fr;gap:6px;padding:10px;border:1px solid var(--border);border-radius:10px;margin-bottom:8px}
+.mp-line .mp-l2{display:grid;grid-template-columns:1fr 1fr auto;gap:6px;align-items:center}
+.mp-low{border-color:var(--orange,#e8a33d)}
+.mp-note{font-size:12px;line-height:1.5;padding:8px 10px;border-radius:8px;border:1px solid var(--border);margin:6px 0}
+.mp-note.ok{color:var(--green)} .mp-note.bad{color:var(--red)}
+.mp-tot{display:flex;justify-content:space-between;font-size:13px;padding:3px 0;color:var(--text2)} .mp-tot b{color:var(--text)}
+.mp-two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media (max-width:480px){.mp-two{grid-template-columns:1fr}}
+body.emp-user #page-myportal .form-input,body.emp-user #page-myportal .form-select{font-size:16px}
+body.emp-nomoney #page-inventory .table-scroll>table>thead th:nth-child(4),body.emp-nomoney #page-inventory .table-scroll>table>thead th:nth-child(6),body.emp-nomoney #page-inventory .table-scroll>table>thead th:nth-child(13),body.emp-nomoney #inv-body td:nth-child(4),body.emp-nomoney #inv-body td:nth-child(6),body.emp-nomoney #inv-body td:nth-child(13){display:none}
+body.emp-nomoney .profit-split-badge{display:none}
+@media (max-width:480px){ #lock-screen .lock-box{max-height:100dvh;overflow-y:auto;} }
 </style>
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-logo"><img class="innogix-logo-img" alt="InnoGix" data-logo="1"></div>
 
+  <div class="nav-item" id="nav-myportal" style="display:none" onclick="showPage('myportal',this)"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect width="20" height="14" x="2" y="7" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg></span>আমার কাজ</div>
+
   <div class="sidebar-section">Main</div>
   <div class="nav-item active" onclick="showPage('dashboard',this)"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg></span>Dashboard</div>
   <div class="nav-item" onclick="showPage('sales',this)"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></svg></span>Sales & Orders<span class="nav-badge" id="sales-badge">—</span></div>
+  <div class="nav-item" id="nav-approvals" onclick="showPage('approvals',this)"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg></span>অর্ডার অনুমোদন<span class="nav-badge" id="apv-badge" style="display:none">0</span></div>
   <div class="nav-item" onclick="showPage('baki',this)"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg></span>বাকি (Due)<span class="nav-badge" id="baki-badge" style="display:none;"></span></div>
   <div class="nav-item" onclick="showPage('inventory',this)"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg></span>Inventory<span class="nav-badge red" id="inv-badge" style="background:var(--red);">—</span></div>
   <div class="nav-item" onclick="showPage('production',this)"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 20a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8l-7 5V8l-7 5V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M17 18h1"/><path d="M12 18h1"/><path d="M7 18h1"/></svg></span>Production<span class="nav-badge red" id="prod-badge" style="display:none;background:var(--red);"></span></div>
@@ -2318,7 +2431,10 @@ tbody td.muted{color:var(--text3);}
   <div class="nav-item" onclick="showPage('architecture',this)"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/></svg></span>Architecture Guide</div>
   <div class="nav-item" onclick="showPage('formulas',this)"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 7V5a1 1 0 0 0-1-1H6.5a.5.5 0 0 0-.4.8l4.5 6a2 2 0 0 1 0 2.4l-4.5 6a.5.5 0 0 0 .4.8H17a1 1 0 0 0 1-1v-2"/></svg></span>Formula Guide</div>
   <div class="nav-item" onclick="showPage('setup',this)"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></span>Setup Roadmap</div>
-  <div class="nav-item" onclick="showPage('activity-log',this)"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/></svg></span>অ্যাক্টিভিটি লগ</div>
+  <div class="nav-item" id="nav-users" style="display:none" onclick="showPage('users',this)"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>কর্মী ও অ্যাক্সেস</div>
+
+  <div class="nav-item" id="nav-empact" style="display:none" onclick="showPage('empact',this)"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></span>কর্মী কার্যক্রম</div>
+  <div class="nav-item" id="nav-e2fa" style="display:none" onclick="e2faOpen()"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>২-ধাপ যাচাই</div>  <div class="nav-item" onclick="showPage('activity-log',this)"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/></svg></span>অ্যাক্টিভিটি লগ</div>
   <div class="nav-item" onclick="showPage('recycle-bin',this)" id="nav-recycle-bin"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></svg></span>রিসাইকেল বিন<span class="nav-badge" id="bin-badge" style="display:none">0</span></div>
   <div class="nav-item" onclick="openModal('change-pin')"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z"/><circle cx="16.5" cy="7.5" r=".5" fill="currentColor"/></svg></span>PIN পরিবর্তন</div>
   <div class="nav-item" id="autolock-nav" onclick="igCycleAutoLock()" title="নিষ্ক্রিয় থাকলে অ্যাপ নিজে লক হবে — ক্লিক করে ৫/১০/১৫ মিনিট বদলান"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><span id="autolock-label">অটো-লক: ১০ মিনিট</span></div>
@@ -3460,7 +3576,7 @@ td,th,.kpi-value,.ex-kpi-value,.ex-mini .v,.tk,[class*="amt"],[class*="total"],[
 .light .nav-item.active{color:#1F2933}
 .light .nav-icon{color:#6B7785}
 body:not(.light) .sidebar{background:#050505;border-right:1px solid #1d1d1d}
-body:not(.light) .topbar{background:rgba(0,0,0,.92);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+body:not(.light) .topbar{background:rgba(0,0,0,.94)}
 /* buttons */
 .btn{font-weight:500;font-size:12.5px;letter-spacing:0;color:#D0D0D0;min-height:34px;border-radius:9px}
 .btn:hover{color:#FFFFFF}
@@ -6233,6 +6349,67 @@ body.light #page-expense{--x-cyan:#52525B;--x-blue:#52525B}
       </div>
     </div>
 
+    <div class="page" id="page-myportal">
+      <div class="breadcrumb">InnoGix / <span>আমার কাজ</span></div>
+      <div class="section-head">
+        <h2>🧑‍💼 আমার কাজ</h2>
+        <p id="mp-hello">আপনার অর্ডার ও কাস্টমার — নতুন অর্ডার জমা দিলে তা "অপেক্ষায়" থাকে, মালিক/ম্যানেজার কনফার্ম করলে এগোয়।</p>
+      </div>
+      <div class="mp-tabs" id="mp-tabs">
+        <button type="button" data-t="orders" class="on" onclick="mpTab('orders')">📋 আমার অর্ডার</button>
+        <button type="button" data-t="new" onclick="mpTab('new')">➕ নতুন অর্ডার</button>
+        <button type="button" data-t="cust" onclick="mpTab('cust')">👥 আমার কাস্টমার</button>
+      </div>
+      <div id="mp-orders" class="mp-pane"></div>
+      <div id="mp-new" class="mp-pane" style="display:none"></div>
+      <div id="mp-cust" class="mp-pane" style="display:none"></div>
+    </div>
+
+    <div class="page" id="page-users">
+      <div class="breadcrumb">InnoGix / <span>কর্মী ও অ্যাক্সেস</span></div>
+      <div class="section-head">
+        <h2>👥 কর্মী ও অ্যাক্সেস</h2>
+        <p>কর্মী তৈরি করুন, ভূমিকা ও অনুমতি ঠিক করুন। এই পাতা শুধু Owner (মালিক) দেখতে ও বদলাতে পারেন — প্রতিটি বদল PIN দিয়ে নিশ্চিত হয় ও নিরাপত্তা-লগে লেখা থাকে।</p>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;">
+        <button class="btn btn-gold" onclick="usrOpenForm()">➕ নতুন কর্মী</button>
+        <button class="btn" onclick="usrLoad(true)">🔄 রিফ্রেশ</button>
+        <button class="btn" onclick="coOpen()">🧭 কাস্টমার মালিকানা</button>
+      </div>
+      <div id="usr-list" class="usr-grid"><div style="padding:30px;color:var(--text3);">⏳ লোড হচ্ছে…</div></div>
+      <div style="margin-top:14px;padding:10px 12px;border:1px solid var(--border);border-radius:10px;font-size:12px;color:var(--text3);line-height:1.6;">
+        ℹ️ <b>ভূমিকা:</b> Manager (Sales/Customers/Courier/Tasks — কেনা-দাম ও লাভ ছাড়া) · Accountant (খরচ, ক্যাশ ফ্লো, ড্যাশবোর্ড — টাকার তথ্যসহ) · Salesman (শুধু নিজের অর্ডার ও কাস্টমার — 🧑‍💼 আমার কাজ) · Viewer (শুধু দেখা)।<br>
+        মালিক (Ismail/Ashik) এখান থেকে বদলানো যায় না। কর্মী নতুন কর্মী বানাতে পারে না।
+      </div>
+    </div>
+
+    <div class="page" id="page-approvals">
+      <div class="breadcrumb">InnoGix / <span>অর্ডার অনুমোদন</span></div>
+      <div class="section-head">
+        <h2>✅ অর্ডার অনুমোদন</h2>
+        <p>সেলসম্যানদের জমা দেওয়া অর্ডার এখানে অপেক্ষায় থাকে। অনুমোদন দিলে অর্ডারটি সাধারণ প্রবাহে (প্রসেসিং/কুরিয়ার) এগোতে পারে; বাতিল করলে কারণসহ সেলসম্যান দেখতে পায়।</p>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;"><button class="btn" onclick="apvOpenPage()">🔄 রিফ্রেশ</button></div>
+      <div id="apv-info"></div>
+      <div id="apv-list"><div style="padding:24px;color:var(--text3);">⏳ লোড হচ্ছে…</div></div>
+    </div>
+
+    <div class="page" id="page-empact">
+      <div class="breadcrumb">InnoGix / <span>কর্মী কার্যক্রম</span></div>
+      <div class="section-head">
+        <h2>📜 কর্মী কার্যক্রম</h2>
+        <p>কে কখন লগইন করল, কোন অর্ডার জমা/অনুমোদন করল, কোন পেজে গেল — সব এক জায়গায়। শুধু Owner দেখতে পারেন।</p>
+      </div>
+      <div class="ea-bar">
+        <select class="form-select" id="ea-user" onchange="eaLoad()"><option value="">👥 সব কর্মী</option></select>
+        <select class="form-select" id="ea-days" onchange="eaLoad()"><option value="1">আজ (১ দিন)</option><option value="7" selected>৭ দিন</option><option value="30">৩০ দিন</option><option value="60">৬০ দিন</option></select>
+        <input class="form-input" id="ea-q" placeholder="🔎 খুঁজুন…" oninput="eaSearch()">
+      </div>
+      <div class="ea-chips" id="ea-chips"></div>
+      <div id="ea-sum" style="font-size:12px;color:var(--text3);margin-bottom:6px;"></div>
+      <div id="ea-list"><div style="padding:24px;color:var(--text3);">⏳ লোড হচ্ছে…</div></div>
+    </div>
+
     <!-- ══════════════════════════════════════════
          RECYCLE BIN PAGE
     ══════════════════════════════════════════ -->
@@ -7371,7 +7548,7 @@ body.light #page-expense{--x-cyan:#52525B;--x-blue:#52525B}
 // ═══════════════════════════════════════════════════════════════
 
 // ⚠️ এখানে আপনার Google Apps Script Web App URL বসান (Deploy > New Deployment > Web App)
-      const API_URL = "https://script.google.com/macros/s/AKfycbwecHe7yI7cMyc3kPrnWdiVTkymFWj8-YlIfQxXwXgwjcIJ_seQwL46ooiRfjmKM-668Q/exec"; // ← এই URL পরিবর্তন করুন // ← এখানে আপনার Google Apps Script URL বসান
+      const API_URL = "https://script.google.com/macros/s/AKfycby5O5HzmX5jcYSnnzMbtaesyTRLNHIlLC8JYQn3xzEPuTKNrKzcVHIPO9w4M8_tQ0orYg/exec"; // ← এই URL পরিবর্তন করুন // ← এখানে আপনার Google Apps Script URL বসান
 
 // ─── CONNECTION STATE ────────────────────────────────────────
 let apiConnected = false;
@@ -7425,7 +7602,7 @@ async function _loadBDLocations() {
 // ─── SERVER SESSION (ধাপ ২): প্রতিটি অনুরোধে টোকেন ─────────────────────
 // সার্ভার এখন প্রতিটি অনুরোধে (পাবলিক স্থির ডেটা ছাড়া) টোকেন যাচাই করে।
 // লগইনের আগে করা অনুরোধ লক স্ক্রিনের পেছনে অপেক্ষা করে, লগইন হলে নিজে চলে।
-const IG_PUBLIC_ACTIONS = ['locations','settings','divisions','districts','thanas','login','login2','logout'];
+const IG_PUBLIC_ACTIONS = ['locations','settings','divisions','districts','thanas','login','login2','logout','empLogin','empLogin2'];
 window.__igxToken = window.__igxToken || ''; window.__igxTokPartner = window.__igxTokPartner || '';
 window.__igAuthWaiters = [];
 function igSetToken(t, partner) {
@@ -7504,15 +7681,38 @@ async function igxRetryRead(go) {
   if (lastErr) throw lastErr;
   return d;
 }
+const IGX_LOW_START = new Set(['prodData', 'serialSold', 'courBundle', 'custBundle', 'warrantyGet']);
+window.__igxGate = { until: 0, seen: {} };
+function igxStartGate() { window.__igxGate = { until: Date.now() + 8000, seen: {} }; }
+function igxGateMark(a) { try { const g = window.__igxGate; if (g && a) g.seen[a] = 1; } catch (e) {} }
+function igxDashActive() { const d = document.getElementById('page-dashboard'); return !!(d && d.classList.contains('active')); }
+async function igxLowWait() {                    // সর্বোচ্চ ৫ সেকেন্ড; ড্যাশবোর্ড ছেড়ে অন্য পেজে গেলে সাথে সাথে ছেড়ে দেয়
+  const g = window.__igxGate; if (!g || Date.now() >= g.until) return;
+  const t0 = Date.now();
+  while (Date.now() < g.until && Date.now() - t0 < 5000 && !(g.seen.dashBundle && g.seen.sales) && igxDashActive()) await new Promise(r => setTimeout(r, 150));
+}
+// ⚡ GAS "ঘুমন্ত" থাকলে প্রথম ডাকে ১–২ সেকেন্ড বাড়তি লাগে; PIN টাইপ করার সময়টাতেই (১ম সংখ্যা/পার্টনার বাছাইয়ে) সার্ভারকে একটা হালকা ডাক দিয়ে জাগিয়ে রাখি।
+let __igWarmAt = 0;
+function igPrewarm() {
+  try {
+    const t = Date.now(); if (t - __igWarmAt < 45000) return; __igWarmAt = t;
+    if (API_URL && API_URL.includes('script.google.com') && location.protocol !== 'file:') fetch(API_URL + '?action=divisions', { mode: 'no-cors', cache: 'no-store' }).catch(() => {});
+  } catch (e) {}
+}
 async function smartFetch(url) {
   const m = String(url).match(/[?&]action=([^&]*)/); const action = m ? decodeURIComponent(m[1]) : 'dashboard';
   const go = async () => {
+    if (!igEmpAllows(action)) return { status: 'error', code: 'FORBIDDEN', message: 'এই কাজের অনুমতি আপনার অ্যাকাউন্টে নেই' };
     const af = igAuthFields(), u = igIsPublic(action) ? url : url + (af._tk ? '&_tk=' + af._tk + '&_ap=' + encodeURIComponent(af._ap) : '');
     const d = location.protocol === 'file:' ? await jsonpFetch(u) : await regularFetch(u);
     if (d && d.code === 'AUTH') igOnAuthError(d);
     return d;
   };
-  const goR = IGX_RETRY_READS.has(action) ? () => igxRetryRead(go) : go;
+  const goR0 = IGX_RETRY_READS.has(action) ? () => igxRetryRead(go) : go;
+  // ⚡ লগইনের পর ভিড় কমানো: ড্যাশবোর্ডের জন্য জরুরি (dashBundle + sales) আগে; অন্য পেজের পেছনের লোড (courier/customers/production/serial/warranty) একটু পরে। শুধু অপেক্ষা — কিছুই বাদ যায় না।
+  const goR = IGX_LOW_START.has(action) ? async () => { await igxLowWait(); return goR0(); }
+    : (action === 'dashBundle' || action === 'sales') ? async () => { try { return await goR0(); } finally { igxGateMark(action); } }
+    : goR0;
   if (igIsPublic(action) || window.__igxToken) return goR();
   // লগইনের আগে: একই URL-এর অনুরোধ একটাই অপেক্ষায় থাকে (লগইনের পর ঝাঁকে ঝাঁকে চলবে না)
   if (!window.__igPendingGets[url]) window.__igPendingGets[url] = (async () => { try { await igAuthReady(); return await goR(); } finally { delete window.__igPendingGets[url]; } })();
@@ -7732,6 +7932,7 @@ async function postToAPI(payload) {
   if (!igIsPublic(payload.action)) {
     let _af = igAuthFields();
     if (!_af._tk) { await igAuthReady(); _af = igAuthFields(); }
+    if (!igEmpAllows(payload.action)) { igHandleDenied({ status: 'error', code: 'FORBIDDEN' }); window.__lastAPIErrorMsg = 'এই কাজের অনুমতি আপনার অ্যাকাউন্টে নেই'; return false; }
     payload = Object.assign({}, payload, _af);
   } else if (payload.action === 'logout') { payload = Object.assign({}, payload, igAuthFields()); }
   const jsonStr = JSON.stringify(payload);
@@ -7756,7 +7957,7 @@ async function postToAPI(payload) {
     try {
       const result = await jsonpFetch(url);
       if (!result) return false;
-      if (result.status === 'error') { window.__lastAPIErrorMsg = result.message || ''; igOnAuthError(result); if (payload.action === 'login' || payload.action === 'login2') return result; showToast('Backend error: '+(result.message||'অজানা সমস্যা'),'error'); return false; }
+      if (result.status === 'error') { window.__lastAPIErrorMsg = result.message || ''; igOnAuthError(result); if (payload.action === 'login' || payload.action === 'login2' || payload.action === 'empLogin' || payload.action === 'empLogin2') return result; if (igHandleDenied(result)) return false; showToast('Backend error: '+(result.message||'অজানা সমস্যা'),'error'); return false; }
       return (result.status === 'success' || result.status === 'ok') ? result : false;
     } catch(fbErr) {
       console.error('postToAPI fallbackViaGet failed:', fbErr.message);
@@ -7845,7 +8046,7 @@ async function postToAPI(payload) {
       showToast('Apps Script থেকে সঠিক response আসেনি — Deploy settings চেক করুন','error');
       return false;
     }
-    if (data.status === 'error') { window.__lastAPIErrorMsg = data.message || ''; igOnAuthError(data); if (payload.action === 'login') return data; showToast('Backend error: '+(data.message||'অজানা সমস্যা'),'error'); return false; }
+    if (data.status === 'error') { window.__lastAPIErrorMsg = data.message || ''; igOnAuthError(data); if (payload.action === 'login' || payload.action === 'empLogin') return data; if (igHandleDenied(data)) return false; showToast('Backend error: '+(data.message||'অজানা সমস্যা'),'error'); return false; }
     // ✅ BUG 1 FIX: Return full data object (not just boolean) so addOrder gets row number
     return (data.status === 'success' || data.status === 'ok') ? data : false;
   } catch(e) {
@@ -7866,6 +8067,7 @@ function safeNum(v) {
 const PARTNER_COLORS = {
   'Ismail': 'var(--ismail)',
   'Ashik':  'var(--ashik)',
+  'EMP':    'var(--gold)',
 };
 const PARTNER_FULL_NAMES = {
   'Ismail': 'MD ISMAIL HOSEN',
@@ -8140,7 +8342,7 @@ function exportActivityLog() {
 
 // ── Partner selector on lock screen ──────────────────────────
 function selectPartner(name) {
-  selectedPartner = name;
+  selectedPartner = name; igPrewarm();
   // সব chip থেকে selected class সরাও
   document.querySelectorAll('.partner-login-chip').forEach(c => c.classList.remove('selected'));
   const chip = document.getElementById('chip-' + name);
@@ -8154,6 +8356,7 @@ function selectPartner(name) {
   pinBuffer = '';
   updatePinDots();
   document.getElementById('pin-error').textContent = '';
+  try { const r = document.getElementById('emp-login-row'); if (r) { r.style.display = name === 'EMP' ? 'block' : 'none'; if (name === 'EMP') { const u = document.getElementById('emp-username'); try { if (!u.value) u.value = localStorage.getItem('ig_emp_un') || ''; } catch (e) {} setTimeout(() => { try { if (!u.value) u.focus(); } catch (e) {} }, 60); } } } catch (e) {}
 }
 
 // ── PIN input ─────────────────────────────────────────────────
@@ -8189,10 +8392,10 @@ function pinPress(d) {
   if (isInLockout()) return;
   if (pinSubmitting) return;
   if (pinBuffer.length >= 8) return;
-  pinBuffer += d;
+  pinBuffer += d; igPrewarm();
   updatePinDots();
   const hint = igPinLenHint(selectedPartner);
-  if (hint && pinBuffer.length === hint) setTimeout(pinSubmit, 250);
+  if (hint && pinBuffer.length === hint) setTimeout(pinSubmit, 120);
 }
 function pinDel() {
   pinBuffer = pinBuffer.slice(0,-1);
@@ -8216,6 +8419,7 @@ async function pinSubmit() {
     return;
   }
   if (!pinBuffer.length || pinSubmitting) return;
+  if (selectedPartner === 'EMP') return empLoginSubmit();
   if (pinBuffer.length < 4) { document.getElementById('pin-error').textContent = '⚠️ PIN কমপক্ষে ৪ সংখ্যা'; return; }
 
   // লকআউট চলছে কিনা চেক করো
@@ -8272,13 +8476,233 @@ function igLoginSuccess(result, partner, pin) {
   sessionStorage.removeItem('innogix_lockout_until');
   igSetPinLenHint(partner, pin.length);
   igSetToken(result.token, partner);
+  igxStartGate();
   try { if (window.igxCache) window.igxCache.onLogin(partner, pin); } catch (e) {}
   try { window.__igRole = String(result.role || ''); sessionStorage.setItem('ig_role', window.__igRole); } catch (e) {}
   unlockApp(partner);
+  try { igEmpApplyMenu(); } catch (e) {}
   if (result.mustChange) igForcePinChange(pin, partner);
 }
+// ═══ কর্মী লগইন (Username + PIN) — ধাপ ১ ═══
+// মালিকের লগইন/chip একদম অপরিবর্তিত। কর্মীর অনুমতি-তালিকা (allow) সার্ভার দেয়; এটি শুধু মেনু/অযথা-ডাক কমায় — আসল আটকানো সার্ভারে।
+window.__igEmp = null;
+function igEmpSet(e) {
+  if (!e) { window.__igEmp = null; return; }
+  window.__igEmp = Object.assign({}, e, { allowSet: new Set(e.allow || []) });
+  PARTNER_COLORS[e.id] = 'var(--gold)'; PARTNER_FULL_NAMES[e.id] = e.name;
+}
+function igEmpAllows(action) { const e = window.__igEmp; if (!e) return true; return igIsPublic(action) || e.allowSet.has(String(action || '')); }
+const IGX_PAGE_ACT = { myportal: 'myOrders', approvals: 'apvList', dashboard: 'dashboard', sales: 'sales', baki: 'sales', inventory: 'inventory', production: 'prodData', expense: 'expenses', cashflow: 'cashflow', purchases: 'purchases', partner: 'partners', investors: 'investors', crm: 'crm', 'courier-hub': 'courBundle', 'delivery-analytics': 'sales', salesmen: 'salesmen', 'strategy-hub': 'tskBundle', calculator: '*' };
+function igEmpApplyMenu() {
+  const e = window.__igEmp, own = !e && String(window.__igRole || '') === 'Owner';
+  const items = [...document.querySelectorAll('#sidebar .nav-item')];
+  items.forEach(n => {
+    const oc = n.getAttribute('onclick') || '', m = oc.match(/showPage\('([^']+)'/); let show = true;
+    if (n.id === 'nav-users' || n.id === 'nav-empact') show = own;
+    if (n.id === 'nav-e2fa') show = !!e;
+    else if (n.id === 'nav-myportal') show = !!(e && e.smId);
+    else if (e) { if (m) { const a = IGX_PAGE_ACT[m[1]]; show = a === '*' || (!!a && e.allowSet.has(a)); } else show = /change-pin|igCycleAutoLock/.test(oc); }
+    n.style.display = show ? '' : 'none';
+  });
+  document.querySelectorAll('#sidebar .sidebar-section').forEach(h => {
+    let el = h.nextElementSibling, any = false;
+    while (el && !el.classList.contains('sidebar-section') && !el.classList.contains('sidebar-footer')) { if (el.classList.contains('nav-item') && el.style.display !== 'none') any = true; el = el.nextElementSibling; }
+    h.style.display = any ? '' : 'none';
+  });
+  document.body.classList.toggle('emp-user', !!e); document.body.classList.toggle('emp-nomoney', !!e && !e.money);
+  try { if (window.apvBadgeRefresh) setTimeout(() => window.apvBadgeRefresh(true), 600); } catch (x) {}
+  if (e) {
+    const cur = document.querySelector('#sidebar .nav-item.active');
+    if (!cur || cur.style.display === 'none') { const first = items.find(n => n.style.display !== 'none' && /showPage\(/.test(n.getAttribute('onclick') || '')); if (first) first.click(); }
+  }
+}
+async function empLoginSubmit() {
+  const errEl = document.getElementById('pin-error'), un = (document.getElementById('emp-username').value || '').trim().toLowerCase();
+  if (isInLockout()) { runLockoutCountdown(); return; }
+  if (!/^[a-z][a-z0-9._-]{2,23}$/.test(un)) { errEl.textContent = '⚠️ আপনার ইউজারনেম লিখুন (ছোট ইংরেজি অক্ষর/সংখ্যা)'; return; }
+  if (pinBuffer.length < 6) { errEl.textContent = '⚠️ PIN ৬ থেকে ৮ সংখ্যার'; return; }
+  const pin = pinBuffer; pinSubmitting = true; errEl.textContent = '⏳ যাচাই করা হচ্ছে...';
+  let r; try { r = await postToAPI({ action: 'empLogin', username: un, pin, device: igDevId(), ua: igUaLabel() }); } finally { pinSubmitting = false; }
+  if (r && r.status === 'error') {
+    pinBuffer = ''; updatePinDots();
+    if (r.code === 'LOCKED') { startLockout(r.wait || 30); return; }
+    errEl.textContent = '⚠️ ' + (r.message || 'লগইন করা যায়নি'); setTimeout(() => { errEl.textContent = ''; }, 3000); return;
+  }
+  if (!r) { pinBuffer = ''; updatePinDots(); errEl.textContent = '⚠️ সার্ভারের সাথে যোগাযোগ করা যায়নি — আবার চেষ্টা করুন'; setTimeout(() => { errEl.textContent = ''; }, 2500); return; }
+  if (r.valid && r.need2fa) {                      // ২-ধাপ চালু: PIN ঠিক — এবার Authenticator-এর কোড
+    errEl.textContent = ''; pinBuffer = ''; updatePinDots();
+    const r2 = await igTwoStep(r, un, 'empLogin2');
+    if (r2 && r2.valid && r2.token && r2.emp) { empLoginSuccess(r2, un, pin); return; }
+    pinBuffer = ''; updatePinDots();
+    if (r2 && r2.code === 'LOCKED') { startLockout(r2.wait || 30); return; }
+    if (r2 && r2.msg) { errEl.textContent = '⚠️ ' + r2.msg; setTimeout(() => { errEl.textContent = ''; }, 3500); }
+    return;
+  }
+  if (r.valid && r.token && r.emp) { empLoginSuccess(r, un, pin); return; }
+  for (let i = 0; i < 8; i++) { const el = document.getElementById('d' + i); if (!el) continue; el.classList.add('error'); el.classList.remove('filled'); }
+  if (r.wait > 0) { pinBuffer = ''; startLockout(r.wait); return; }
+  const left = Number(r.left);
+  errEl.textContent = '❌ ইউজারনেম বা PIN ভুল' + (left > 0 ? ` — আর ${left} বার সুযোগ বাকি` : '');
+  setTimeout(() => { pinBuffer = ''; updatePinDots(); errEl.textContent = ''; }, 1400);
+}
+function empLoginSuccess(r, un, pin) {
+  const errEl = document.getElementById('pin-error'); if (errEl) errEl.textContent = '';
+  failedAttempts = 0; sessionStorage.removeItem('innogix_lockout_until');
+  try { localStorage.setItem('ig_emp_un', un); } catch (e) {}
+  igEmpSet(r.emp);
+  igSetToken(r.token, r.emp.id); igxStartGate();
+  try { window.__igRole = 'Employee'; sessionStorage.setItem('ig_role', 'Employee'); } catch (e) {}
+  unlockApp(r.emp.id);
+  igEmpApplyMenu();
+  if (r.mustChange) igForcePinChange(pin, r.emp.id);
+  else if (r.need2faSetup) setTimeout(() => window.e2faOpen && window.e2faOpen(true), 400);
+  else if (!document.querySelector('#sidebar .nav-item[onclick*="showPage"]:not([style*="none"]):not([onclick*="calculator"])')) showToast('ℹ️ আপনার অ্যাকাউন্টে এখনো কোনো মডিউল চালু করা হয়নি — মালিকের সাথে যোগাযোগ করুন', 'info');
+}
+function igHandleDenied(d) {
+  if (!d || d.status !== 'error') return false;
+  const now = Date.now();
+  if (d.code === 'FORBIDDEN') { if (now - (window.__igDenyAt || 0) > 2500) { window.__igDenyAt = now; showToast('🚫 ' + (d.message || 'এই কাজের অনুমতি আপনার অ্যাকাউন্টে নেই — মালিকের সাথে যোগাযোগ করুন'), 'error'); } return true; }
+  if (d.code === 'MUSTCHANGE') { showToast('🔐 ' + (d.message || 'প্রথমে নতুন PIN সেট করুন'), 'error'); return true; }
+  if (d.code === 'MUST2FA') { showToast('🔐 ' + (d.message || 'আগে ২-ধাপ যাচাই চালু করুন'), 'error'); try { if (window.e2faOpen && !document.getElementById('e2fa-ov')) window.e2faOpen(true); } catch (e) {} return true; }
+  return false;
+}
+
+// ═══ 👥 কর্মী ও অ্যাক্সেস (শুধু Owner) ═══
+const USR_MOD = { sales: 'অর্ডার / Sales', inventory: 'ইনভেন্টরি', customers: 'কাস্টমার', courier: 'কুরিয়ার', tasks: 'টাস্ক / Strategy', expense: 'খরচ', cashflow: 'ক্যাশ ফ্লো', purchase: 'ক্রয়', production: 'প্রোডাকশন', dashboard: 'ড্যাশবোর্ড', salesman: 'সেলসম্যান' };
+const USR_VERB = { view: 'দেখা', add: 'যোগ', edit: 'এডিট', delete: 'মুছা', approve: 'অনুমোদন', import: 'ইমপোর্ট', admin: 'অ্যাডমিন' };
+const USR_ROLE_LBL = { manager: 'Manager', accountant: 'Accountant', salesman: 'Salesman', viewer: 'Viewer' };
+const USR_ROLE_DESC = { manager: 'Sales, Customers, Courier, Tasks — কেনা-দাম/লাভ/ভাগ ছাড়া', accountant: 'খরচ, ক্যাশ ফ্লো, ড্যাশবোর্ড, ক্রয় — টাকার তথ্যসহ', salesman: 'শুধু নিজের অর্ডার ও কাস্টমার (🧑‍💼 আমার কাজ পোর্টাল)', viewer: 'শুধু দেখতে পারবে — কিছু বদলাতে পারবে না' };
+let USR = { users: [], roles: [], permList: [], loaded: false, tempPin: '' };
+const usrEsc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+async function usrOpenPage() { if (window.__igEmp) return; await usrLoad(false); }
+async function usrLoad(force) {
+  if (window.__igEmp) return;
+  const box = document.getElementById('usr-list'); if (!box) return;
+  if (!USR.loaded || force) box.innerHTML = '<div style="padding:30px;color:var(--text3);">⏳ লোড হচ্ছে…</div>';
+  const r = await postToAPI({ action: 'userList' });
+  if (!r || r.status !== 'success') { box.innerHTML = '<div style="padding:30px;color:var(--red);">❌ তালিকা লোড করা যায়নি — আবার চেষ্টা করুন</div>'; return; }
+  USR.users = r.users || []; USR.roles = r.roles || []; USR.permList = r.permList || []; USR.loaded = true; usrRender();
+}
+function usrRender() {
+  const box = document.getElementById('usr-list'); if (!box) return;
+  if (!USR.users.length) { box.innerHTML = '<div style="padding:30px;color:var(--text3);text-align:center;">এখনো কোনো কর্মী নেই — "➕ নতুন কর্মী" চাপুন।</div>'; return; }
+  box.innerHTML = USR.users.map(u => {
+    const act = u.status === 'Active', mon = u.moneyEff;
+    const moneyTxt = (mon ? '✅ দেখে' : '🚫 দেখে না') + (u.money === 'Y' ? ' (বিশেষ অনুমতি)' : u.money === 'N' ? ' (বন্ধ করা)' : '');
+    return `<div class="usr-card${act ? '' : ' usr-off'}">
+      <div class="usr-top"><div><div class="usr-name">${usrEsc(u.name)}</div><div class="usr-sub">@${usrEsc(u.username)} · ${usrEsc(u.id)}</div></div>
+        <div style="text-align:right;"><span class="usr-badge">${usrEsc(USR_ROLE_LBL[u.role] || u.role || '?')}</span><br><span class="usr-badge ${act ? 'on' : 'off'}">${act ? 'চালু' : 'বন্ধ'}</span></div></div>
+      <div class="usr-meta">টাকার তথ্য: ${moneyTxt}</div>
+      ${u.smId ? `<div class="usr-meta">Salesman ID: ${usrEsc(u.smId)}</div>` : ''}
+      <div class="usr-meta">Approval Limit: ৳ ${Number(u.limit || 0).toLocaleString('en-US')}</div>
+      ${u.extra && u.extra.length ? `<div class="usr-meta">অতিরিক্ত অনুমতি: ${u.extra.length}টি</div>` : ''}
+      <div class="usr-meta">সর্বশেষ লগইন: ${usrEsc(u.lastLogin || 'কখনো না')}</div>
+      ${u.mustChange ? '<div class="usr-meta" style="color:var(--gold);">⏳ অস্থায়ী PIN এখনো বদলায়নি</div>' : ''}
+      <div class="usr-meta">🔐 ২-ধাপ: ${u.tfa && u.tfa.on ? '<b style="color:var(--green,#4CAF7A)">চালু</b>' : (u.tfa && u.tfa.req ? '<b style="color:var(--gold)">বাধ্যতামূলক — এখনো চালু করেনি</b>' : 'বন্ধ')}${u.tfa && u.tfa.on && u.tfa.req ? ' · 🔒 বাধ্যতামূলক' : ''}</div>
+      ${u.note ? `<div class="usr-meta">📝 ${usrEsc(u.note)}</div>` : ''}
+      <div class="usr-btns">
+        <button class="btn" onclick="usrOpenForm('${usrEsc(u.id)}')">✏️ এডিট</button>
+        <button class="btn" onclick="usrResetPin('${usrEsc(u.id)}')">🔑 PIN রিসেট</button>
+        <button class="btn" onclick="usrRevoke('${usrEsc(u.id)}')">⏏ লগআউট করান</button>
+        <button class="btn" onclick="usrTfaReq('${usrEsc(u.id)}')">${u.tfa && u.tfa.req ? '🔓 ২-ধাপ বাধ্যতামূলক তুলুন' : '🔒 ২-ধাপ বাধ্যতামূলক করুন'}</button>
+        ${u.tfa && u.tfa.on ? `<button class="btn" onclick="usrTfaReset('${usrEsc(u.id)}')">♻️ ২-ধাপ রিসেট</button>` : ''}
+        <button class="btn ${act ? 'danger' : 'btn-green'}" onclick="usrToggle('${usrEsc(u.id)}')">${act ? '⛔ বন্ধ করুন' : '✅ চালু করুন'}</button>
+      </div></div>`;
+  }).join('');
+}
+function usrRoleChanged() {
+  const rk = document.getElementById('usr-role').value;
+  document.getElementById('usr-smid-g').style.display = rk === 'salesman' ? '' : 'none';
+  document.getElementById('usr-role-desc').textContent = USR_ROLE_DESC[rk] || '';
+  usrRenderExtra();
+}
+function usrRenderExtra(sel) {
+  const rk = document.getElementById('usr-role').value, role = (USR.roles || []).find(x => x.key === rk), base = new Set(role ? role.perms : []);
+  const cur = new Set(sel || [...document.querySelectorAll('#usr-extra input:checked:not(:disabled)')].map(i => i.value));
+  const groups = {};
+  (USR.permList || []).forEach(p => { const [m, v] = p.split('.'); if (!USR_MOD[m]) return; (groups[m] = groups[m] || []).push([p, v]); });
+  document.getElementById('usr-extra').innerHTML = Object.keys(groups).map(m => `<div style="margin-bottom:6px;"><div style="font-size:11px;font-weight:700;color:var(--text2);">${usrEsc(USR_MOD[m])}</div><div style="display:flex;flex-wrap:wrap;gap:4px 12px;">${groups[m].map(([p, v]) => `<label style="font-size:12px;display:flex;align-items:center;gap:4px;${base.has(p) ? 'opacity:.55;' : ''}"><input type="checkbox" value="${usrEsc(p)}" ${base.has(p) ? 'checked disabled' : cur.has(p) ? 'checked' : ''}>${usrEsc(USR_VERB[v] || v)}</label>`).join('')}</div></div>`).join('') || '<div style="font-size:12px;color:var(--text3);">—</div>';
+}
+function usrOpenForm(id) {
+  if (window.__igEmp) return;
+  const u = id ? USR.users.find(x => x.id === id) : null;
+  document.getElementById('usr-form-title').textContent = u ? '✏️ কর্মী এডিট — ' + u.name : '➕ নতুন কর্মী';
+  document.getElementById('usr-id').value = u ? u.id : '';
+  document.getElementById('usr-name').value = u ? u.name : '';
+  document.getElementById('usr-username').value = u ? u.username : '';
+  const rs = document.getElementById('usr-role'); rs.innerHTML = (USR.roles.length ? USR.roles.map(r => r.key) : Object.keys(USR_ROLE_LBL)).map(k => `<option value="${k}">${USR_ROLE_LBL[k] || k}</option>`).join('');
+  rs.value = u && u.role ? u.role : 'manager';
+  document.getElementById('usr-smid').value = u ? u.smId : '';
+  document.getElementById('usr-money').value = u ? (u.money || '') : '';
+  document.getElementById('usr-limit').value = u && u.limit ? u.limit : '';
+  document.getElementById('usr-note').value = u ? u.note : '';
+  document.getElementById('usr-form-err').textContent = '';
+  usrRoleChanged(); usrRenderExtra(u ? u.extra : []);
+  openModal('user');
+}
+async function usrSave() {
+  const err = document.getElementById('usr-form-err'), g = id => document.getElementById(id).value.trim();
+  const username = g('usr-username').toLowerCase(), name = g('usr-name'), role = g('usr-role'), smId = g('usr-smid').toUpperCase();
+  if (!name) { err.textContent = '❌ কর্মীর নাম দিন'; return; }
+  if (!/^[a-z][a-z0-9._-]{2,23}$/.test(username)) { err.textContent = '❌ ইউজারনেম: ছোট ইংরেজি অক্ষর দিয়ে শুরু, ৩–২৪ অক্ষর (অক্ষর/সংখ্যা/._-)'; return; }
+  if (role === 'salesman' && !/^SM-\d{3,}$/.test(smId)) { err.textContent = '❌ Salesman-এর জন্য Salesman ID দিন (যেমন SM-001)'; return; }
+  const lim = g('usr-limit').replace(/[,৳\s]/g, ''); if (lim && !(Number(lim) >= 0)) { err.textContent = '❌ Approval Limit ঠিক নয়'; return; }
+  err.textContent = '';
+  const pin = await _askPartnerPin('সংরক্ষণ নিশ্চিত করতে আপনার (Owner) PIN দিন'); if (!pin) return;
+  const extra = [...document.querySelectorAll('#usr-extra input:checked:not(:disabled)')].map(i => i.value);
+  err.textContent = '⏳ সংরক্ষণ হচ্ছে…';
+  const r = await postToAPI({ action: 'userSave', pin, id: g('usr-id'), username, name, role, smId, limit: lim, money: g('usr-money'), extra, note: g('usr-note') });
+  err.textContent = '';
+  if (!r || r.status !== 'success') { err.textContent = '❌ ' + ((r && r.message) || window.__lastAPIErrorMsg || 'সংরক্ষণ করা যায়নি'); return; }
+  closeModal('user');
+  logAction((r.created ? 'নতুন কর্মী তৈরি: ' : 'কর্মী এডিট: ') + username);
+  if (r.created) usrShowPin(name + ' (@' + username + ')', r.tempPin); else showToast('✅ কর্মীর তথ্য সংরক্ষিত হয়েছে', 'success');
+  await usrLoad(true);
+}
+function usrShowPin(who, pin) {
+  USR.tempPin = pin; document.getElementById('usr-pin-who').textContent = who; document.getElementById('usr-pin-val').textContent = pin; openModal('user-pin');
+}
+function usrClosePin() { USR.tempPin = ''; document.getElementById('usr-pin-val').textContent = ''; closeModal('user-pin'); }
+function usrCopyPin() {
+  const who = document.getElementById('usr-pin-who').textContent, t = 'InnoGix কর্মী লগইন\n' + who + '\nঅস্থায়ী PIN: ' + USR.tempPin + '\n(লক-স্ক্রিনে "👔 কর্মী লগইন" → ইউজারনেম + এই PIN; প্রথমবার ঢুকে নিজের PIN সেট করুন)';
+  try { navigator.clipboard.writeText(t).then(() => showToast('📋 কপি হয়েছে', 'success'), () => showToast('কপি করা যায়নি — হাতে লিখে নিন', 'error')); } catch (e) { showToast('কপি করা যায়নি — হাতে লিখে নিন', 'error'); }
+}
+async function usrAct(action, id, ask, extra) {
+  const u = USR.users.find(x => x.id === id); if (!u) return;
+  const pin = await _askPartnerPin(ask.replace('{n}', u.name)); if (!pin) return;
+  const r = await postToAPI(Object.assign({ action, id, pin }, extra || {}));
+  if (!r || r.status !== 'success') { showToast('❌ ' + ((r && r.message) || window.__lastAPIErrorMsg || 'কাজটি হয়নি'), 'error'); return null; }
+  return r;
+}
+async function usrResetPin(id) {
+  const u = USR.users.find(x => x.id === id); if (!u || !confirm(u.name + '-এর PIN রিসেট করবেন?\n\nনতুন অস্থায়ী PIN একবার দেখাবে; তার চলমান সব লগইন বন্ধ হবে।')) return;
+  const r = await usrAct('userResetPin', id, '{n}-এর PIN রিসেট — আপনার PIN দিন'); if (!r) return;
+  logAction('কর্মীর PIN রিসেট: ' + u.username); usrShowPin(u.name + ' (@' + u.username + ')', r.tempPin); usrLoad(true);
+}
+async function usrTfaReset(id) {
+  const u = USR.users.find(x => x.id === id); if (!u || !confirm(u.name + '-এর ২-ধাপ যাচাই রিসেট করবেন?\n\n(ফোন হারালে/বদলালে করুন) তার চলমান সব লগইন বন্ধ হবে; সে শুধু PIN দিয়ে ঢুকে নতুন করে চালু করতে পারবে।')) return;
+  const r = await usrAct('userTotpReset', id, '{n}-এর ২-ধাপ রিসেট — আপনার PIN দিন'); if (!r) return;
+  logAction('কর্মীর ২-ধাপ রিসেট: ' + u.username); showToast('✅ ২-ধাপ রিসেট হয়েছে (' + (r.revoked || 0) + 'টি লগইন বন্ধ)', 'success'); usrLoad(true);
+}
+async function usrTfaReq(id) {
+  const u = USR.users.find(x => x.id === id); if (!u) return; const to = !(u.tfa && u.tfa.req);
+  if (!confirm(to ? u.name + '-এর জন্য ২-ধাপ বাধ্যতামূলক করবেন?\n\n' + (u.tfa && u.tfa.on ? 'সে আগে থেকেই চালু রেখেছে; এখন আর বন্ধ করতে পারবে না।' : 'সে এখন লগআউট হবে; পরের লগইনে ২-ধাপ চালু না করা পর্যন্ত কিছু করতে পারবে না।') : u.name + '-এর ২-ধাপ বাধ্যতামূলক তুলে নেবেন? (সে চাইলে বন্ধ করতে পারবে)')) return;
+  const r = await usrAct('userTotpReq', id, '{n} — ২-ধাপ নিয়ম বদল — আপনার PIN দিন', { required: to }); if (!r) return;
+  logAction('কর্মীর ২-ধাপ ' + (to ? 'বাধ্যতামূলক: ' : 'বাধ্যতামূলক তোলা: ') + u.username); showToast(to ? '🔒 বাধ্যতামূলক করা হয়েছে' : '🔓 বাধ্যতামূলক তোলা হয়েছে', 'success'); usrLoad(true);
+}
+async function usrRevoke(id) {
+  const u = USR.users.find(x => x.id === id); if (!u || !confirm(u.name + '-কে সব ডিভাইস থেকে লগআউট করাবেন?')) return;
+  const r = await usrAct('userRevoke', id, '{n}-কে লগআউট — আপনার PIN দিন'); if (!r) return;
+  logAction('কর্মী লগআউট করানো: ' + u.username); showToast('✅ ' + (r.revoked || 0) + 'টি চলমান লগইন বন্ধ হয়েছে', 'success');
+}
+async function usrToggle(id) {
+  const u = USR.users.find(x => x.id === id); if (!u) return; const to = u.status === 'Active' ? 'Disabled' : 'Active';
+  if (!confirm(to === 'Disabled' ? u.name + '-কে বন্ধ করবেন? সে সাথে সাথে লগআউট হবে ও আর ঢুকতে পারবে না।' : u.name + '-কে আবার চালু করবেন?')) return;
+  const r = await usrAct('userSetStatus', id, (to === 'Disabled' ? '{n}-কে বন্ধ' : '{n}-কে চালু') + ' — আপনার PIN দিন', { status: to }); if (!r) return;
+  logAction('কর্মী ' + (to === 'Disabled' ? 'বন্ধ: ' : 'চালু: ') + u.username); showToast(to === 'Disabled' ? '⛔ বন্ধ করা হয়েছে' : '✅ চালু করা হয়েছে', 'success'); usrLoad(true);
+}
 // ── ২-ধাপ যাচাই (TOTP): PIN ঠিক হলে Authenticator-এর ৬ অঙ্কের কোড (বা রিকভারি কোড) চায় ──
-function igTwoStep(first, partner) {
+function igTwoStep(first, partner, act) {
   if (document.getElementById('ig-2fa')) return Promise.resolve(null);
   return new Promise(resolve => {
     const ov = document.createElement('div'); ov.id = 'ig-2fa';
@@ -8296,7 +8720,7 @@ function igTwoStep(first, partner) {
       if (busy) return; const code = inp.value.trim();
       if (!/^(\d{6}|[A-Za-z2-9]{5}-?[A-Za-z2-9]{5})$/.test(code)) { err.textContent = 'কোড ৬ অঙ্কের হতে হবে'; return; }
       busy = true; err.textContent = '⏳ যাচাই হচ্ছে...';
-      const r = await postToAPI({ action: 'login2', challenge: first.challenge, code, device: igDevId(), ua: igUaLabel() });
+      const r = await postToAPI({ action: act || 'login2', challenge: first.challenge, code, device: igDevId(), ua: igUaLabel() });
       busy = false;
       if (!r) { err.textContent = 'সার্ভারের সাথে যোগাযোগ করা যায়নি — আবার চেষ্টা করুন'; return; }
       if (r.status === 'error') {
@@ -8408,13 +8832,16 @@ function updatePartnerBadge(partnerKey) {
   badge.style.display = 'flex';
   dot.style.background = PARTNER_COLORS[partnerKey];
   name.textContent = partnerKey === 'Ashik' ? 'Ashikur' : partnerKey;
+  if (window.__igEmp && window.__igEmp.id === partnerKey) { name.textContent = window.__igEmp.name + ' · ' + window.__igEmp.role; name.style.maxWidth = '210px'; name.style.overflow = 'hidden'; name.style.textOverflow = 'ellipsis'; name.style.whiteSpace = 'nowrap'; }
 }
 
 function lockApp() {
   // লগ এন্ট্রি
   if (currentPartner) logAction(`লগআউট করেছেন — ${PARTNER_FULL_NAMES[currentPartner]}`);
   // সার্ভারে সেশন বাতিল (নীরবে; ব্যর্থ হলেও লক হবে)
-  if (currentPartner && window.__igxToken) { try { const _p = postToAPI({ action: 'logout', partner: currentPartner, token: window.__igxToken }); if (_p && _p.catch) _p.catch(() => {}); } catch (e) {} }
+  const _wasEmp = !!window.__igEmp;
+  if (currentPartner && window.__igxToken) { try { const _p = postToAPI({ action: 'logout', partner: currentPartner, token: window.__igxToken }); if (_p && _p.catch) _p.catch(() => {}); if (_wasEmp) { let _go = false; const _r = () => { if (_go) return; _go = true; location.reload(); }; if (_p && _p.then) _p.then(_r, _r); setTimeout(_r, 2500); } } catch (e) { if (_wasEmp) location.reload(); } }
+  else if (_wasEmp) setTimeout(() => location.reload(), 50);
   igSetToken('');
   try { if (window.igxCache) window.igxCache.lock(); } catch (e) {}
   if (window.__forcePin) { igEndForcePin(); try { document.getElementById('modal-change-pin').classList.remove('open'); } catch (e) {} }
@@ -8506,7 +8933,7 @@ async function changePin() {
     if (!lr.valid) { errEl.textContent = '❌ বর্তমান PIN ভুল' + (Number(lr.wait) > 0 ? ' — ' + lr.wait + ' সেকেন্ড অপেক্ষা করুন' : ''); return; }
     igSetToken(lr.token, partner);
   }
-  const result = await postToAPI({ action: 'changePin', partner, currentPin: curPin, newPin, device: igDevId(), ua: igUaLabel() });
+  const result = window.__igEmp ? await postToAPI({ action: 'empChangePin', currentPin: curPin, newPin, device: igDevId(), ua: igUaLabel() }) : await postToAPI({ action: 'changePin', partner, currentPin: curPin, newPin, device: igDevId(), ua: igUaLabel() });
   errEl.textContent = '';
 
   if (!result) { errEl.textContent = '❌ ' + (window.__lastAPIErrorMsg || 'PIN পরিবর্তন ব্যর্থ হয়েছে — বর্তমান PIN ঠিক আছে কিনা চেক করুন'); return; }
@@ -8521,6 +8948,7 @@ async function changePin() {
   currentEl.value=''; document.getElementById('cp-new').value=''; document.getElementById('cp-confirm').value='';
   fromLock=false;
   showToast('✅ PIN সফলভাবে পরিবর্তন হয়েছে!','success');
+  if (result.need2faSetup && window.__igEmp) { try { window.__igEmp.tfa = Object.assign({}, window.__igEmp.tfa, { req: true }); } catch (e) {} setTimeout(() => window.e2faOpen && window.e2faOpen(true), 400); }
   if (isLocked && selectedPartner) unlockApp(selectedPartner);
 }
 // ─────────────────────────────────────────────────────────────
@@ -8969,6 +9397,28 @@ function invAssetsReady(area) {
     a.addEventListener('load', () => { clearTimeout(t); t = setTimeout(() => refit(a), 60); }, true);   // ছবি (লোগো/স্বাক্ষর) লোড হলে আবার মাপো
     if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', () => { clearTimeout(t); t = setTimeout(() => refit(a), 60); });
   });
+})();
+/* ✅ FIX (ফোনে ইনভয়েস উপরে চেপে নিচে ফাঁকা): আগে ইনভয়েসের প্রস্থ ফোনের পর্দা অনুযায়ী সরু হতো (max-width:100%), কিন্তু স্পেসিং (--u) মাপা হতো ৭৯৪px ধরে — দুটো মিলত না।
+   এখন ইনভয়েস সব ডিভাইসে সবসময় ঠিক A4 (৭৯৪×১১২২px); ছোট পর্দায় শুধু দেখার জন্য একটা বাইরের মোড়ক (#iv-scale) পুরোটা সমানুপাতে ছোট করে — ইনভয়েসের নিজের মাপ/PNG/PDF/প্রিন্টে কোনো প্রভাব নেই। */
+function invScaleFit() {
+  const box = document.getElementById('iv-box'), sc = document.getElementById('iv-scale'), a = document.getElementById('invoice-print-area');
+  if (!box || !sc || !a) return;
+  const w = box.clientWidth; if (!w) return;
+  if (w >= 794) { sc.style.transform = ''; box.style.height = ''; return; }
+  const k = w / 794;
+  sc.style.transform = 'scale(' + k.toFixed(4) + ')';
+  box.style.height = Math.ceil(a.offsetHeight * k) + 'px';
+}
+(function(){
+  const go = () => { try { invScaleFit(); } catch (e) {} };
+  const init = () => {
+    const box = document.getElementById('iv-box'); if (!box) return;
+    if (window.ResizeObserver) new ResizeObserver(go).observe(box);
+    const a = document.getElementById('invoice-print-area');
+    if (a && window.ResizeObserver) new ResizeObserver(go).observe(a);
+    window.addEventListener('resize', go); window.addEventListener('orientationchange', () => setTimeout(go, 200));
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
 function invPrint() {
   const a = document.getElementById('invoice-print-area'); if (!a) { window.print(); return; }
@@ -11110,6 +11560,8 @@ const pageTitles = {
   'courier-hub':['কুরিয়ার ম্যানেজার হাব','— Live Tracking & COD'],
   'activity-log':['অ্যাক্টিভিটি লগ','— Audit Trail'],
   'recycle-bin':['রিসাইকেল বিন','— মুছে ফেলা ডেটা পুনরুদ্ধার'],
+  users:['কর্মী ও অ্যাক্সেস','— Owner-only'], myportal:['আমার কাজ','— অর্ডার ও কাস্টমার'],
+  approvals:['অর্ডার অনুমোদন','— সেলসম্যানের জমা দেওয়া অর্ডার'], empact:['কর্মী কার্যক্রম','— Owner-only'],
   architecture:['Architecture','— System Guide'], formulas:['Formula Guide','— Reference'],
   setup:['Setup Roadmap','— Implementation Plan'],
   'strategy-hub':['🎯 Strategy & Task Hub','— Daily Tasks, Strategic Roadmap & Idea Box'],
@@ -11141,6 +11593,10 @@ function showPage(id, el) {
   if(id==='activity-log'){ renderActivityLog(); igxSyncLogs(); }
   if(id==='investors') loadInvestors();
   if(id==='recycle-bin') loadRecycleBin();
+  if(id==='users' && window.usrOpenPage) usrOpenPage();
+  if(id==='myportal' && window.mpOpenPage) mpOpenPage();
+  if(id==='approvals' && window.apvOpenPage) apvOpenPage();
+  if(id==='empact' && window.eaOpenPage) eaOpenPage();
   if(id==='strategy-hub') loadStrategyHubAll();
   if(id==='salesmen' && window.smOpenPage) smOpenPage();
   if(id==='production' && window.prOpenPage) prOpenPage();
@@ -11393,7 +11849,7 @@ function _renderSalesPage() {
     <tr>
       <td class="mono muted">${E(r.id)}</td>
       <td class="mono">${E(r.date)}<br><span style="color:var(--text3);font-size:11px;">${E(r.time||'')}</span></td>
-      <td><strong>${E(r.customer)}</strong>${r.salesman?`<div><span class="sm-tag" title="Salesman">👔 ${String(r.salesman).replace(/</g,'&lt;')}</span></div>`:''}</td>
+      <td><strong>${E(r.customer)}</strong>${r.salesman?`<div><span class="sm-tag" title="Salesman">👔 ${String(r.salesman).replace(/</g,'&lt;')}</span></div>`:''}${(r.status==='Pending'&&String(r.description||'').indexOf('⚠ দাম কম')>-1)?`<div><span class="sm-tag" style="color:var(--orange,#e8a33d);border-color:var(--orange,#e8a33d);" title="${String(r.description).replace(/"/g,'&quot;').replace(/</g,'&lt;')}">⚠ দাম কম — অনুমোদন লাগবে</span></div>`:''}</td>
       <td class="mono">${E(r.phone)}</td>
       <td>${E(r.div)}</td><td>${E(r.dist)}</td>
       <td>${productCell}</td>
@@ -13745,7 +14201,7 @@ async function submitOrder(){
       // Net Profit = Customer Payable - Delivery (pass-through) - COD Charge
       const customerPayable = totalSale + delivery;
       const netProfit = Math.max(0, customerPayable - delivery - codChargeSplit);
-      if (netProfit > 0) {
+      if (netProfit > 0 && !document.body.classList.contains('emp-nomoney')) {
         // ── AUTO-LINK: Inventory থেকে product-specific split নাও ──
         const productName = payload.product || '';
         const prodSplit = _getProductSplit(productName);
@@ -27104,18 +27560,19 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     $('inv3-chips').addEventListener('click', e => { const b = e.target.closest('[data-chip]'); if (b) { ST.f.chip = b.dataset.chip; applyFilter(); } });
     return t;
   }
+  const NM = () => document.body.classList.contains('emp-nomoney');
   function renderKpi() {
     const R = ST.rows, E = ST.en; let units = 0, vc = 0, vs = 0, low = 0, out = 0, dead = 0, deadV = 0, soon = 0, resv = 0, trn = 0;
     R.forEach((p, i) => { const e = E[i]; units += p.current; resv += e.reserved; trn += e.transit; vc += e.value; vs += e.valueSell; if (p.current <= 0) out++; else if (p.current <= p.alert) low++; if (e.dead) { dead++; deadV += e.value; } if (e.soon) soon++; });
     const k = (c, l, v, s) => `<div class="inv3-k ${c}"><label>${l}</label><b>${v}</b>${s ? `<small>${s}</small>` : ''}</div>`;
     $('inv3-kpi').innerHTML = k('', 'মোট প্রোডাক্ট', nf(R.length), 'ক্যাটাগরি ' + new Set(R.map(p => p.cat).filter(Boolean)).size + 'টি') +
       k('', 'বিক্রির জন্য Available', nf(units), salesReady() ? '🔒 রিজার্ভড ' + nf(resv) + ' · 🚚 ট্রানজিটে ' + nf(trn) : 'সব প্রোডাক্ট মিলিয়ে') +
-      k('gold', 'স্টক ভ্যালু (কস্ট দামে)', money(vc), 'বিক্রয় দামে ' + money(vs)) +
-      k('green', 'সম্ভাব্য লাভ (সব বিক্রি হলে)', money(vs - vc), vs > 0 ? 'মার্জিন ' + (Math.round((vs - vc) / vs * 1000) / 10) + '%' : '') +
+      (NM() ? k('gold', 'স্টক ভ্যালু (বিক্রয় দামে)', money(vs), '') : k('gold', 'স্টক ভ্যালু (কস্ট দামে)', money(vc), 'বিক্রয় দামে ' + money(vs)) +
+      k('green', 'সম্ভাব্য লাভ (সব বিক্রি হলে)', money(vs - vc), vs > 0 ? 'মার্জিন ' + (Math.round((vs - vc) / vs * 1000) / 10) + '%' : '')) +
       k(out ? 'red' : '', 'স্টক শেষ (Out)', nf(out), 'Current ০') +
       k(low ? 'orange' : '', 'কম স্টক (Low)', nf(low), 'Alert Level-এর নিচে') +
       k(soon ? 'orange' : '', '১৪ দিনে শেষ হবে', salesReady() ? nf(soon) : '…', salesReady() ? 'গত ৩০ দিনের বিক্রির গতি ধরে' : 'বিক্রির ডেটা লোড হচ্ছে') +
-      k(dead ? 'red' : '', 'Dead stock (৬০+ দিন বিক্রি নেই)', salesReady() ? nf(dead) : '…', salesReady() ? 'আটকে থাকা টাকা ' + money(deadV) : '');
+      k(dead ? 'red' : '', 'Dead stock (৬০+ দিন বিক্রি নেই)', salesReady() ? nf(dead) : '…', salesReady() ? (NM() ? 'বিক্রি নেই এমন প্রোডাক্ট' : 'আটকে থাকা টাকা ' + money(deadV)) : '');
   }
   function renderIns() {
     const R = ST.rows, E = ST.en, box = $('inv3-ins'); if (!box) return;
@@ -27171,7 +27628,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       if (e.build) chips.push(`<span title="Raw Material দিয়ে এখন বানানো সম্ভব (${esc(e.build.recipe)})">🏭 বানানো সম্ভব ${e.build.n}</span>`);
       if (e.reserved > 0) chips.push(`<span class="o" title="Pending/Processing অর্ডারের জন্য আলাদা করা — Available-এ ধরা হয়নি">🔒 রিজার্ভ ${e.reserved}</span>`);
       if (e.transit > 0) chips.push(`<span title="কুরিয়ারে আছে">🚚 ${e.transit}</span>`);
-      chips.push(`<span>ভ্যালু ${money(e.value)}</span>`);
+      if (!NM()) chips.push(`<span>ভ্যালু ${money(e.value)}</span>`);
       const d = document.createElement('div'); d.className = 'inv3-sub'; d.innerHTML = chips.join(''); td.appendChild(d);
     });
     ST.cards.forEach((c, i) => { if (c) c.dataset.i = i; });
@@ -27223,18 +27680,18 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   function tabOv(p, e) {
     const margin = p.sell > 0 ? Math.round((p.sell - p.cost) / p.sell * 1000) / 10 : 0, s = e.s;
     let h = '<div class="inv3-g">' + cell('Available (বিক্রির জন্য)', `<span style="color:${p.current <= p.alert ? 'var(--red)' : 'var(--green)'}">${nf(p.current)}</span>`) + cell('🔒 Reserved (Pending/Processing)', e.ready ? nf(e.reserved) : '…') + cell('🚚 In Transit (কুরিয়ারে)', e.ready ? nf(e.transit) : '…') + cell('শেলফে ফিজিক্যাল (Available + Reserved)', e.ready ? nf(e.onShelf) : '…') + cell('Alert Level', nf(p.alert)) + cell('মোট বিক্রি (Sold)', nf(p.sold)) +
-      cell('Opening', nf(p.opening)) + cell('Stock In (মোট)', nf(p.in)) + cell('মার্জিন', margin + '%') +
-      cell('Cost Price', money(p.cost)) + cell('Sell Price', money(p.sell)) + cell('লাভ/ইউনিট', money(p.sell - p.cost)) +
-      cell('স্টক ভ্যালু (কস্ট)', money(e.value)) + cell('স্টক ভ্যালু (বিক্রয়)', money(e.valueSell)) + cell('সম্ভাব্য লাভ', money(e.valueSell - e.value)) + '</div>';
+      cell('Opening', nf(p.opening)) + cell('Stock In (মোট)', nf(p.in)) + (NM() ? '' : cell('মার্জিন', margin + '%') +
+      cell('Cost Price', money(p.cost))) + cell('Sell Price', money(p.sell)) + (NM() ? '' : cell('লাভ/ইউনিট', money(p.sell - p.cost)) +
+      cell('স্টক ভ্যালু (কস্ট)', money(e.value))) + cell('স্টক ভ্যালু (বিক্রয়)', money(e.valueSell)) + (NM() ? '' : cell('সম্ভাব্য লাভ', money(e.valueSell - e.value))) + '</div>';
     h += '<div class="inv3-h">📈 বিক্রির গতি</div>';
     if (!e.ready) h += '<div class="inv3-note">বিক্রির ডেটা লোড হচ্ছে… একটু পরে আবার দেখুন।</div>';
     else {
       h += '<div class="inv3-g">' + cell('গত ৭ দিন', nf(s.u7) + ' পিস') + cell('গত ৩০ দিন', nf(s.u30) + ' পিস') + cell('গত ৯০ দিন', nf(s.u90) + ' পিস') +
         cell('গড় দৈনিক (৩০ দিন)', (Math.round(e.vel * 100) / 100) + ' পিস') + cell('আর কতদিন চলবে', p.current <= 0 ? '<span style="color:var(--red)">শেষ</span>' : e.vel > 0 ? '~' + Math.floor(e.daysLeft) + ' দিন' : 'বিক্রি নেই') + cell('শেষ বিক্রি', s.last ? fmtD(s.last) + ' (' + (e.lastDays === 0 ? 'আজ' : e.lastDays + ' দিন আগে') + ')' : 'কখনো না') + '</div>';
       if (e.reorder > 0) h += `<div class="inv3-note warn">📌 পরামর্শ: ৩০ দিনের চাহিদা মেটাতে আরও <b>${e.reorder}</b> ইউনিট দরকার (বিক্রির বর্তমান গতি ধরে)। ${e.build ? 'Raw Material দিয়ে এখন সর্বোচ্চ <b>' + e.build.n + '</b> ইউনিট বানানো সম্ভব।' : ''}</div>`;
-      if (e.dead) h += `<div class="inv3-note bad">🧊 Dead stock: ${s.last ? e.lastDays + ' দিন ধরে বিক্রি নেই' : 'এখনো একটাও বিক্রি হয়নি'} — আটকে আছে ${money(e.value)}। ছাড়/বান্ডেল অফারের কথা ভাবতে পারেন।</div>`;
+      if (e.dead) h += `<div class="inv3-note bad">🧊 Dead stock: ${s.last ? e.lastDays + ' দিন ধরে বিক্রি নেই' : 'এখনো একটাও বিক্রি হয়নি'} — ${NM() ? '' : 'আটকে আছে ' + money(e.value) + '। '}ছাড়/বান্ডেল অফারের কথা ভাবতে পারেন।</div>`;
     }
-    if (p.supplier || p.supplierPhone) h += '<div class="inv3-h">🏪 সাপ্লায়ার</div><div class="inv3-note">' + esc(p.supplier || '—') + (p.supplierPhone ? ` · <a href="tel:${esc(p.supplierPhone)}" style="color:var(--gold)">${esc(p.supplierPhone)}</a>` : '') + '</div>';
+    if (!NM() && (p.supplier || p.supplierPhone)) h += '<div class="inv3-h">🏪 সাপ্লায়ার</div><div class="inv3-note">' + esc(p.supplier || '—') + (p.supplierPhone ? ` · <a href="tel:${esc(p.supplierPhone)}" style="color:var(--gold)">${esc(p.supplierPhone)}</a>` : '') + '</div>';
     if (e.build) h += `<div class="inv3-note ok">🏭 Raw Material দিয়ে এখন বানানো সম্ভব: <b>${e.build.n}</b> ইউনিট (${esc(e.build.recipe)})${e.build.limit ? ' — সীমা: ' + esc(e.build.limit) : ''}।</div>`;
     return h;
   }
@@ -27284,7 +27741,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     if (!ST.prod) return ST.prodBusy ? '<div class="inv3-load">⏳ লোড হচ্ছে…</div>' : '<div class="inv3-note">Production ডেটা পাওয়া যায়নি (GS-এর নতুন ভার্সন ডিপ্লয় করেছেন?)।</div>';
     const bs = (ST.prod.batches || []).filter(b => key(b.product) === key(p.name));
     let h = '<div class="inv3-note ok">প্রতিটি নতুন প্রোডাকশন ব্যাচে Lot ও সিরিয়াল রেঞ্জ তৈরি হয়। কোন সিরিয়াল কোন ব্যাচের — Production → Trace-এ খুঁজে পাবেন।<br>🔢 <b>বিক্রির সময় সিরিয়াল বসান</b> (Sales → অর্ডারের 🔢 বাটন) — নিচের রেজিস্ট্রিতে কোন সিরিয়াল কার কাছে গেছে দেখা যাবে।</div>';
-    h += bs.length ? '<table class="inv3-t"><thead><tr><th>ব্যাচ / Lot</th><th>তারিখ</th><th>ইউনিট</th><th>সিরিয়াল রেঞ্জ</th><th>ইউনিট কস্ট</th></tr></thead><tbody>' + bs.map(b => `<tr class="${b.status === 'Completed' ? '' : 'dim'}"><td><b>${esc(b.id)}</b><div style="color:var(--text3);font-size:12px">${esc(b.lot || '—')}${b.status !== 'Completed' ? ' · ' + esc(b.status) : ''}</div></td><td style="white-space:nowrap">${esc(String(b.time || '').slice(0, 16))}</td><td>${nf(b.units)}</td><td style="font-size:12px">${b.serialFrom ? esc(b.serialFrom) + '<br>→ ' + esc(b.serialTo) : '<span style="color:var(--text3)">নেই (পুরোনো ব্যাচ)</span>'}</td><td>${money(b.unitCost)}</td></tr>`).join('') + '</tbody></table>' : '<div class="inv3-empty">এই প্রোডাক্টের কোনো প্রোডাকশন ব্যাচ নেই</div>';
+    h += bs.length ? '<table class="inv3-t"><thead><tr><th>ব্যাচ / Lot</th><th>তারিখ</th><th>ইউনিট</th><th>সিরিয়াল রেঞ্জ</th>' + (NM() ? '' : '<th>ইউনিট কস্ট</th>') + '</tr></thead><tbody>' + bs.map(b => `<tr class="${b.status === 'Completed' ? '' : 'dim'}"><td><b>${esc(b.id)}</b><div style="color:var(--text3);font-size:12px">${esc(b.lot || '—')}${b.status !== 'Completed' ? ' · ' + esc(b.status) : ''}</div></td><td style="white-space:nowrap">${esc(String(b.time || '').slice(0, 16))}</td><td>${nf(b.units)}</td><td style="font-size:12px">${b.serialFrom ? esc(b.serialFrom) + '<br>→ ' + esc(b.serialTo) : '<span style="color:var(--text3)">নেই (পুরোনো ব্যাচ)</span>'}</td>${NM() ? '' : '<td>' + money(b.unitCost) + '</td>'}</tr>`).join('') + '</tbody></table>' : '<div class="inv3-empty">এই প্রোডাক্টের কোনো প্রোডাকশন ব্যাচ নেই</div>';
     h += '<div id="inv3-serbox"></div>';
     return h;
   }
@@ -27298,7 +27755,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       h += `<div class="inv3-h">🧩 Recipe: ${esc(b.recipe)}</div><div class="inv3-note ${r.n > 0 ? 'ok' : 'bad'}">এখন সর্বোচ্চ <b>${r.n}</b> ইউনিট বানানো সম্ভব${r.limit ? ' — সীমা: <b>' + esc(r.limit) + '</b>' : ''}।${r.short.length ? '<br>⚠ শেষ: ' + r.short.map(esc).join(', ') : ''}</div>`;
       let est = 0;
       h += '<table class="inv3-t"><thead><tr><th>উপাদান</th><th>১ ইউনিটে</th><th>হাতে আছে</th><th>কত ইউনিটের</th></tr></thead><tbody>' + (b.lines || []).map(l => { const x = rm[l.rmId]; if (x) est += l.qty * x.cost; const n = x && l.qty > 0 ? Math.floor((x.cur + 1e-9) / l.qty) : 0; return `<tr><td>${esc(l.rmName || (x && x.name) || l.rmId)}</td><td>${nf(l.qty)} ${esc(x ? x.unit : '')}</td><td>${x ? nf(x.cur) : '—'}</td><td class="${n <= 0 ? 'inv3-neg' : ''}">${n}</td></tr>`; }).join('') + '</tbody></table>';
-      h += `<div class="inv3-note" style="margin-top:8px">আনুমানিক Raw Material খরচ: <b>${money(est)}</b>/ইউনিট · Inventory-র Cost Price: <b>${money(p.cost)}</b>${est > 0 && p.cost > 0 && Math.abs(est - p.cost) / p.cost > 0.1 ? ' <span style="color:var(--orange)">(⚠ ১০%+ ফারাক — কস্ট আপডেট দরকার হতে পারে)</span>' : ''}</div>`;
+      if (!NM()) h += `<div class="inv3-note" style="margin-top:8px">আনুমানিক Raw Material খরচ: <b>${money(est)}</b>/ইউনিট · Inventory-র Cost Price: <b>${money(p.cost)}</b>${est > 0 && p.cost > 0 && Math.abs(est - p.cost) / p.cost > 0.1 ? ' <span style="color:var(--orange)">(⚠ ১০%+ ফারাক — কস্ট আপডেট দরকার হতে পারে)</span>' : ''}</div>`;
     });
     return h;
   }
@@ -30406,7 +30863,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   (function () {
     if (!document.getElementById('igx-sk-style')) {
       const s = document.createElement('style'); s.id = 'igx-sk-style';
-      s.textContent = '.igx-sk{background:linear-gradient(90deg,var(--bg2,#0a0a0a) 25%,rgba(255,255,255,.07) 50%,var(--bg2,#0a0a0a) 75%);background-size:200% 100%;animation:igxsk 1.3s linear infinite;border-radius:12px;border:1px solid var(--border,#262626)}@keyframes igxsk{to{background-position:-200% 0}}@media(prefers-reduced-motion:reduce){.igx-sk{animation:none}}'
+      s.textContent = '.igx-sk{background:linear-gradient(90deg,var(--bg2,#0a0a0a) 25%,rgba(255,255,255,.07) 50%,var(--bg2,#0a0a0a) 75%);background-size:200% 100%;background-position:50% 0;animation:igxsk 1.4s ease-in-out infinite;border-radius:12px;border:1px solid var(--border,#262626)}@keyframes igxsk{0%,100%{opacity:.55}50%{opacity:1}}@media(prefers-reduced-motion:reduce){.igx-sk{animation:none}}'
         + '.igx-skg{display:grid;gap:10px;grid-template-columns:repeat(6,minmax(0,1fr));margin:0 0 14px}@media(max-width:1180px){.igx-skg{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(max-width:620px){.igx-skg{grid-template-columns:repeat(2,minmax(0,1fr))}}'
         + '.igx-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}';
       document.head.appendChild(s);
@@ -33251,6 +33708,19 @@ ${D.dist.length ? `<h2>📍 জেলা অনুযায়ী</h2>${tb(['জ
 </script>
 
 <!-- ═══ 📱 ফোন লেয়ার (ধাপ চ) — শুধু ≤768px; ডেস্কটপ অপরিবর্তিত ═══ -->
+<style id="igx-perf">
+/* ⚡ গতি-ফিক্স (Dec 4): অ্যাপ চুপচাপ থাকলেও ব্রাউজার প্রতি ফ্রেমে পর্দা আঁকছিল (box-shadow অ্যানিমেশন CPU-তে আঁকা হয়)। এখন শুধু opacity/transform অ্যানিমেশন (GPU-তে চলে, মেইন থ্রেড ছোঁয় না) — দেখতে প্রায় একই। */
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.75}}
+@keyframes flashAlert{from{opacity:1}to{opacity:.8}}
+@keyframes igxring{0%{transform:scale(.7);opacity:.55}100%{transform:scale(1.9);opacity:0}}
+.live-dot{position:relative}
+.live-dot::after,.notif-count::after{content:'';position:absolute;inset:0;border-radius:50%;border:2px solid rgba(63,185,127,.6);box-sizing:border-box;opacity:0;pointer-events:none;animation:igxring 2s ease-out infinite;will-change:transform,opacity}
+@media(prefers-reduced-motion:reduce){.live-dot::after,.notif-count::after{animation:none}.live-dot,.notif-count{animation:none}}
+/* ফোন/ট্যাবলেটে ঝাপসা-কাঁচ (backdrop-filter) বন্ধ: স্ক্রলের সময় প্রতি ফ্রেমে পেছনটা blur করতে হতো। কার্ডের পেছন প্রায় অস্বচ্ছ (৯৭%) তাই চোখে পার্থক্য নেই। */
+@media(max-width:768px){*,*::before,*::after{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+ #page-expense .data-table thead th{background:rgba(0,0,0,.97)}
+ .light #page-expense .data-table thead th{background:rgba(241,245,249,.98)}}
+</style>
 <style id="igx-mobile">
 .igx-m-only{display:none}
 #igx-bnav,#igx-search-btn{display:none}
@@ -33314,7 +33784,7 @@ ${D.dist.length ? `<h2>📍 জেলা অনুযায়ী</h2>${tb(['জ
 (function () {
   try {
     const nav = document.getElementById('igx-bnav'); if (!nav) return;
-    const ITEMS = [['dashboard', 'ড্যাশবোর্ড'], ['sales', 'সেলস'], ['crm', 'কাস্টমার'], ['courier-hub', 'কুরিয়ার']];
+    const ITEMS = [['myportal', 'আমার কাজ'], ['dashboard', 'ড্যাশবোর্ড'], ['sales', 'সেলস'], ['crm', 'কাস্টমার'], ['courier-hub', 'কুরিয়ার']];
     const src = id => [...document.querySelectorAll('#sidebar .nav-item')].find(e => (e.getAttribute('onclick') || '').indexOf("showPage('" + id + "'") === 0);
     const MORE = '<svg viewBox="0 0 24 24" aria-hidden="true"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>';
     let sig = '';
@@ -33350,6 +33820,378 @@ ${D.dist.length ? `<h2>📍 জেলা অনুযায়ী</h2>${tb(['জ
     document.addEventListener('focusin', e => { if (narrow() && isF(e)) document.body.classList.add('igx-kb'); });
     document.addEventListener('focusout', () => { if (!narrow() && !document.body.classList.contains('igx-kb')) return; setTimeout(() => { const a = document.activeElement; if (!a || !/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) document.body.classList.remove('igx-kb'); }, 120); });
   } catch (e) { console.error('igx-mobile', e); }
+})();
+</script>
+
+<script>
+/* 🔐 ধাপ ৪: কর্মীর ২-ধাপ যাচাই (Authenticator অ্যাপ) — কর্মীর নিজের সেটআপ/বন্ধ/রিকভারি কোড */
+(function () {
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const msg = r => (r && r.message) || window.__lastAPIErrorMsg || 'করা যায়নি — আবার চেষ্টা করুন';
+  const tfa = () => (window.__igEmp && window.__igEmp.tfa) || { on: false, req: false, rc: 0 };
+  const setTfa = o => { if (window.__igEmp) window.__igEmp.tfa = Object.assign({}, tfa(), o); };
+  const CARD = 'background:var(--bg2,#080808);border:1px solid var(--border,#262626);border-radius:14px;padding:20px;width:100%;max-width:380px;max-height:92vh;overflow:auto;text-align:center;color:var(--text,#F2F2F2)';
+  const INP = 'width:100%;text-align:center;letter-spacing:8px;font-size:22px;padding:10px;border-radius:10px;border:1px solid var(--border,#262626);background:var(--bg3,#101010);color:var(--text,#F2F2F2);box-sizing:border-box';
+  let FORCE = false;
+  function ov(html) {
+    let o = document.getElementById('e2fa-ov');
+    if (!o) { o = document.createElement('div'); o.id = 'e2fa-ov'; o.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:99999;display:flex;align-items:center;justify-content:center;padding:16px;'; document.body.appendChild(o); }
+    o.innerHTML = '<div role="dialog" aria-modal="true" style="' + CARD + '">' + html + '</div>'; return o;
+  }
+  function close() { const o = document.getElementById('e2fa-ov'); if (o) o.remove(); FORCE = false; }
+  function err(o, t) { const e = o.querySelector('#e2fa-err'); if (e) e.textContent = t || ''; }
+  function askCode(label) {
+    return new Promise(res => {
+      const o = document.createElement('div'); o.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:100003;display:flex;align-items:center;justify-content:center;padding:16px;';
+      o.innerHTML = '<div style="' + CARD + ';max-width:340px"><div style="font-size:14px;font-weight:700;margin-bottom:10px">🔐 ' + esc(label) + '</div><input id="e2fa-c" maxlength="11" autocomplete="one-time-code" style="' + INP + '"><div style="display:flex;gap:10px;margin-top:12px"><button class="btn" style="flex:1" data-x="0">বাতিল</button><button class="btn btn-gold" style="flex:1" data-x="1">নিশ্চিত</button></div></div>';
+      document.body.appendChild(o); const i = o.querySelector('input'); i.focus();
+      const done = v => { o.remove(); res(v); };
+      const ok = () => { const v = i.value.trim(); if (!/^(\d{6}|[A-Za-z2-9]{5}-?[A-Za-z2-9]{5})$/.test(v)) { showToast('কোড ৬ অঙ্কের হতে হবে', 'error'); return; } done(v); };
+      o.querySelector('[data-x="0"]').onclick = () => done(null); o.querySelector('[data-x="1"]').onclick = ok;
+      i.onkeydown = e => { if (e.key === 'Enter') ok(); if (e.key === 'Escape') done(null); };
+    });
+  }
+  function main() {
+    const t = tfa();
+    const st = t.on ? '<div style="color:var(--green,#4CAF7A);font-weight:700;margin-bottom:6px">✅ চালু আছে</div><div style="font-size:12.5px;color:var(--text3,#8A8A8A);margin-bottom:12px">বাকি রিকভারি কোড: ' + (Number(t.rc) || 0) + 'টি' + (t.req ? '<br>🔒 মালিক এটি বাধ্যতামূলক করেছেন — বন্ধ করা যাবে না' : '') + '</div>'
+      : '<div style="font-weight:700;margin-bottom:6px">বন্ধ আছে</div><div style="font-size:12.5px;color:var(--text3,#8A8A8A);line-height:1.6;margin-bottom:12px">চালু করলে লগইনে PIN-এর পর ফোনের Authenticator অ্যাপের ৬ অঙ্কের কোড লাগবে — কেউ আপনার PIN জেনে ফেললেও ঢুকতে পারবে না।</div>';
+    const o = ov('<div style="font-size:15px;font-weight:800;margin-bottom:10px">🔐 ২-ধাপ যাচাই</div>' + st
+      + '<div style="display:flex;flex-direction:column;gap:8px">'
+      + (t.on ? '<button class="btn" data-a="rc">🔄 নতুন রিকভারি কোড নিন</button>' + (t.req ? '' : '<button class="btn danger" data-a="off">⛔ ২-ধাপ বন্ধ করুন</button>') : '<button class="btn btn-gold" data-a="on">✅ চালু করুন</button>')
+      + '<button class="btn" data-a="x">বন্ধ</button></div><div id="e2fa-err" style="min-height:18px;font-size:12.5px;color:var(--red,#E5655E);margin-top:8px"></div>');
+    o.onclick = e => { const a = e.target && e.target.getAttribute && e.target.getAttribute('data-a'); if (!a) { if (e.target === o) close(); return; } if (a === 'x') close(); else if (a === 'on') start(); else if (a === 'off') off(); else if (a === 'rc') rcNew(); };
+  }
+  function intro() {
+    FORCE = true;
+    const o = ov('<div style="font-size:15px;font-weight:800;margin-bottom:8px">🔐 ২-ধাপ যাচাই বাধ্যতামূলক</div><div style="font-size:13px;color:var(--text2,#C0C0C0);line-height:1.7;margin-bottom:14px">মালিক আপনার অ্যাকাউন্টের জন্য ২-ধাপ যাচাই বাধ্যতামূলক করেছেন। এটি চালু না করা পর্যন্ত অ্যাপের কোনো কাজ করা যাবে না। ফোনে Authenticator অ্যাপ (Google/Microsoft Authenticator) লাগবে।</div><div style="display:flex;gap:10px"><button class="btn" style="flex:1" data-a="lo">লগআউট</button><button class="btn btn-gold" style="flex:1" data-a="on">এখনই চালু করুন</button></div>');
+    o.onclick = e => { const a = e.target && e.target.getAttribute && e.target.getAttribute('data-a'); if (a === 'on') start(); else if (a === 'lo') { close(); lockApp(); } };
+  }
+  async function start() {
+    const pin = await _askPartnerPin('২-ধাপ চালু — আপনার PIN দিন'); if (!pin) { if (FORCE) intro(); return; }
+    const r = await postToAPI({ action: 'empTotpSetup', pin, device: igDevId(), ua: igUaLabel() });
+    if (!r || r.status !== 'success') { showToast('❌ ' + msg(r), 'error'); if (FORCE) intro(); return; }
+    const svg = (window.__igxBC && window.__igxBC.qrSvg) ? window.__igxBC.qrSvg(r.uri, 40) : '';
+    const sec = String(r.secret).replace(/(.{4})/g, '$1 ').trim();
+    const o = ov('<div style="font-size:15px;font-weight:800;margin-bottom:6px">🔐 ২-ধাপ চালু করুন</div>'
+      + (FORCE ? '<div style="font-size:12.5px;color:var(--gold,#CDA935);line-height:1.6;margin-bottom:8px">মালিক আপনার জন্য ২-ধাপ বাধ্যতামূলক করেছেন। এটি চালু না করলে অ্যাপ ব্যবহার করা যাবে না।</div>' : '')
+      + '<div style="font-size:12.5px;color:var(--text3,#8A8A8A);line-height:1.6;margin-bottom:8px">১) ফোনে Google/Microsoft Authenticator (বা অনুরূপ) অ্যাপ খুলুন। ২) নিচের QR স্ক্যান করুন, অথবা চাবিটি হাতে বসান। ৩) অ্যাপে যে ৬ অঙ্কের কোড দেখাবে তা নিচে দিন।</div>'
+      + (svg ? '<div style="background:#fff;padding:8px;border-radius:10px;display:inline-block;width:170px;max-width:60%">' + svg + '</div>' : '')
+      + '<div style="font-size:11px;color:var(--text3,#8A8A8A);margin:8px 0 2px">চাবি (QR না চললে):</div><div id="e2fa-sec" dir="ltr" style="font-family:monospace;font-size:14px;word-break:break-all;user-select:all;margin-bottom:10px">' + esc(sec) + '</div>'
+      + '<input id="e2fa-c" inputmode="numeric" maxlength="6" autocomplete="one-time-code" aria-label="৬ অঙ্কের কোড" style="' + INP + '">'
+      + '<div id="e2fa-err" style="min-height:18px;font-size:12.5px;color:var(--red,#E5655E);margin-top:6px"></div>'
+      + '<div style="display:flex;gap:10px;margin-top:6px">' + (FORCE ? '<button class="btn" style="flex:1" data-a="lo">লগআউট</button>' : '<button class="btn" style="flex:1" data-a="x">বাতিল</button>') + '<button class="btn btn-gold" style="flex:1" data-a="go">চালু করুন</button></div>');
+    let busy = false; const inp = o.querySelector('#e2fa-c'); inp.focus();
+    const go = async () => {
+      if (busy) return; const code = inp.value.trim(); if (!/^\d{6}$/.test(code)) { err(o, 'অ্যাপের ৬ অঙ্কের কোড দিন'); return; }
+      busy = true; err(o, '⏳ যাচাই হচ্ছে...'); const r2 = await postToAPI({ action: 'empTotpEnable', code, device: igDevId(), ua: igUaLabel() }); busy = false;
+      if (!r2 || r2.status !== 'success') { err(o, '❌ ' + msg(r2)); inp.value = ''; inp.focus(); return; }
+      if (r2.token && window.__igEmp) igSetToken(r2.token, window.__igEmp.id);
+      setTfa({ on: true, rc: (r2.recovery || []).length }); try { logAction('২-ধাপ যাচাই চালু করেছেন'); } catch (e) {}
+      recovery(r2.recovery || [], true);
+    };
+    o.onclick = e => { const a = e.target && e.target.getAttribute && e.target.getAttribute('data-a'); if (a === 'go') go(); else if (a === 'x') close(); else if (a === 'lo') { close(); lockApp(); } };
+    inp.onkeydown = e => { if (e.key === 'Enter') go(); };
+  }
+  function recovery(codes, fresh) {
+    const o = ov('<div style="font-size:15px;font-weight:800;margin-bottom:6px">' + (fresh ? '✅ ২-ধাপ চালু হয়েছে' : '🔄 নতুন রিকভারি কোড') + '</div>'
+      + '<div style="font-size:12.5px;color:var(--text3,#8A8A8A);line-height:1.6;margin-bottom:8px">ফোন হারালে/বদলালে এই কোডগুলো দিয়ে ঢোকা যাবে — <b>প্রতিটি একবারই চলবে</b>। এখনই কোথাও নিরাপদে লিখে বা কপি করে রাখুন; পরে আর দেখা যাবে না।</div>'
+      + '<div id="e2fa-rc" dir="ltr" style="display:grid;grid-template-columns:1fr 1fr;gap:6px;font-family:monospace;font-size:14px;background:var(--bg3,#101010);border:1px solid var(--border,#262626);border-radius:10px;padding:10px;user-select:all">' + codes.map(c => '<div>' + esc(c) + '</div>').join('') + '</div>'
+      + '<button class="btn" style="margin-top:8px" data-a="cp">📋 কপি</button>'
+      + '<label style="display:flex;gap:8px;align-items:center;justify-content:center;font-size:12.5px;margin:12px 0"><input type="checkbox" id="e2fa-ck"> আমি কোডগুলো নিরাপদ জায়গায় রেখেছি</label>'
+      + '<button class="btn btn-gold" id="e2fa-fin" data-a="fin" disabled>শেষ</button>');
+    const ck = o.querySelector('#e2fa-ck'), fin = o.querySelector('#e2fa-fin'); ck.onchange = () => { fin.disabled = !ck.checked; };
+    o.onclick = e => { const a = e.target && e.target.getAttribute && e.target.getAttribute('data-a'); if (a === 'cp') { try { navigator.clipboard.writeText('InnoGix রিকভারি কোড\n' + codes.join('\n')).then(() => showToast('📋 কপি হয়েছে', 'success'), () => showToast('কপি হয়নি — হাতে লিখে নিন', 'error')); } catch (x) { showToast('কপি হয়নি — হাতে লিখে নিন', 'error'); } } else if (a === 'fin' && ck.checked) { const was = FORCE; close(); if (was) { try { igEmpApplyMenu(); } catch (x) {} } showToast('✅ সম্পন্ন', 'success'); } };
+  }
+  async function off() {
+    if (!confirm('২-ধাপ যাচাই বন্ধ করবেন?\n\nতখন শুধু PIN দিয়েই ঢোকা যাবে।')) return;
+    const pin = await _askPartnerPin('২-ধাপ বন্ধ — আপনার PIN দিন'); if (!pin) return;
+    const code = await askCode('অ্যাপের কোড (বা রিকভারি কোড)'); if (!code) return;
+    const r = await postToAPI({ action: 'empTotpDisable', pin, code, device: igDevId(), ua: igUaLabel() });
+    if (!r || r.status !== 'success') { showToast('❌ ' + msg(r), 'error'); return; }
+    setTfa({ on: false, rc: 0 }); try { logAction('২-ধাপ যাচাই বন্ধ করেছেন'); } catch (e) {} showToast('⛔ ২-ধাপ বন্ধ হয়েছে', 'success'); main();
+  }
+  async function rcNew() {
+    if (!confirm('নতুন রিকভারি কোড নিলে আগের সব রিকভারি কোড বাতিল হবে। এগোবেন?')) return;
+    const pin = await _askPartnerPin('নতুন রিকভারি কোড — আপনার PIN দিন'); if (!pin) return;
+    const code = await askCode('অ্যাপের ৬ অঙ্কের কোড'); if (!code) return;
+    const r = await postToAPI({ action: 'empTotpRcNew', pin, code, device: igDevId(), ua: igUaLabel() });
+    if (!r || r.status !== 'success') { showToast('❌ ' + msg(r), 'error'); return; }
+    setTfa({ rc: (r.recovery || []).length }); recovery(r.recovery || [], false);
+  }
+  window.e2faOpen = function (force) {
+    if (!window.__igEmp) return;
+    if (force && !tfa().on) { intro(); return; }
+    if (document.getElementById('e2fa-ov') && FORCE) return;
+    main();
+  };
+})();
+</script>
+<script>
+/* ✅ ধাপ ৩: অর্ডার অনুমোদন কিউ ও 📜 কর্মী কার্যক্রম (Owner) */
+(function () {
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const tk = n => '৳' + Math.round(Number(n) || 0).toLocaleString('en-US');
+  const msg = d => (d && d.message) || window.__lastAPIErrorMsg || 'করা যায়নি — আবার চেষ্টা করুন';
+  const AP = { items: [], limit: 0, owner: false, busy: false, last: 0 };
+  const allowed = () => { const e = window.__igEmp; return e ? e.allowSet.has('apvList') : String(window.__igRole || '') === 'Owner'; };
+  function badge(n) { const b = $('apv-badge'); if (!b) return; b.textContent = n; b.style.display = n > 0 ? '' : 'none'; }
+  async function fetchList() {
+    const r = await postToAPI({ action: 'apvList' });
+    if (r && r.status === 'success') { AP.items = r.items || []; AP.limit = Number(r.limit) || 0; AP.owner = !!r.owner; AP.last = Date.now(); badge(AP.items.length); return true; }
+    AP.err = msg(r); return false;
+  }
+  window.apvBadgeRefresh = async function (force) {
+    try { if (!allowed()) return; if (!force && Date.now() - AP.last < 120000) return; if (typeof apiConnected !== 'undefined' && !apiConnected) return; await fetchList(); } catch (e) {}
+  };
+  window.apvOpenPage = async function () {
+    const l = $('apv-list'); if (!l) return; AP.err = '';
+    if (!AP.items.length) l.innerHTML = '<div style="padding:24px;color:var(--text3);">⏳ লোড হচ্ছে…</div>';
+    const ok = await fetchList(); if (!ok) { l.innerHTML = '<div class="mp-note bad">❌ ' + esc(AP.err) + '</div>'; return; } render();
+  };
+  function render() {
+    const l = $('apv-list'), info = $('apv-info'); if (!l) return;
+    info.innerHTML = AP.owner ? '' : `<div class="mp-note">ℹ️ আপনার Approval Limit: <b>${AP.limit > 0 ? tk(AP.limit) : '০ (কোনো অর্ডার অনুমোদন করতে পারবেন না — শুধু বাতিল করতে পারবেন)'}</b>। এর বেশি অর্ডার Owner অনুমোদন করবেন।</div>`;
+    if (!AP.items.length) { l.innerHTML = '<div class="mp-note ok">✅ অপেক্ষায় কোনো অর্ডার নেই।</div>'; return; }
+    l.innerHTML = AP.items.map(card).join('');
+  }
+  function card(o) {
+    const its = (o.items || []).map(i => `<div class="apv-it${i.low ? ' low' : ''}"><span>${esc(i.product)} × ${esc(i.qty)}${i.low ? ' ⚠️' : ''}</span><span>${i.price == null ? '—' : tk(i.price)}${i.low && i.def != null ? ' <small>(ডিফল্ট ' + tk(i.def) + ')</small>' : ''}</span></div>`).join('');
+    const can = o.canApprove;
+    const why = !can ? `<div class="mp-note">🔒 এই অর্ডার ${tk(o.amount)} — আপনার সীমার ${AP.limit > 0 ? tk(AP.limit) : '০'}-এর বেশি। Owner অনুমোদন করবেন।</div>` : '';
+    return `<div class="apv-card" data-oid="${esc(o.id)}">
+      <div class="mp-row"><div><div class="mp-name">#${esc(o.id)} · ${esc(o.customer)}</div><div class="mp-sub"><a href="tel:${esc(o.phone)}" style="color:var(--gold)">${esc(o.phone)}</a> · ${esc(o.district || '')}</div><div class="mp-sub">🧑‍💼 ${esc(o.salesman)} (${esc(o.ref)}) · ${esc(o.created || o.date || '')}</div></div>${o.flag ? '<span class="apv-flag">⚠️ দাম কম</span>' : ''}</div>
+      <div class="mp-sub" style="margin:6px 0;">📍 ${esc(o.address || '—')}</div>
+      ${its}
+      <div class="mp-tot" style="margin-top:6px;"><span>পণ্য</span><b>${tk(o.total)}</b></div><div class="mp-tot"><span>ডেলিভারি</span><b>${tk(o.delivery)}</b></div><div class="mp-tot"><span>অগ্রিম</span><b>${tk(o.paid)}</b></div><div class="mp-tot"><span>মোট (ডেলিভারিসহ)</span><b>${tk(o.amount)}</b></div>
+      ${why}
+      <div class="apv-act">${can ? `<button class="btn btn-gold" data-a="approve" onclick="apvDo('${esc(o.id)}','approve')">✅ অনুমোদন</button>` : ''}<button class="btn" data-a="rejectopen" onclick="apvWhy('${esc(o.id)}')">✖ বাতিল</button></div>
+      <div class="apv-why" id="apv-why-${esc(o.id)}"><input class="form-input" id="apv-r-${esc(o.id)}" maxlength="120" placeholder="বাতিলের কারণ লিখুন (কমপক্ষে ৩ অক্ষর)"><button class="btn" style="margin-top:6px;" data-a="reject" onclick="apvDo('${esc(o.id)}','reject')">✖ বাতিল নিশ্চিত করুন</button></div>
+    </div>`;
+  }
+  window.apvWhy = function (id) { const w = $('apv-why-' + id); if (w) { w.classList.toggle('on'); const i = $('apv-r-' + id); if (i && w.classList.contains('on')) i.focus(); } };
+  window.apvDo = async function (id, decision) {
+    if (AP.busy) return; const o = AP.items.find(x => String(x.id) === String(id)); if (!o) return;
+    let reason = '';
+    if (decision === 'reject') { reason = ($('apv-r-' + id) || {}).value || ''; reason = reason.trim(); if (reason.length < 3) { showToast('❌ বাতিলের কারণ লিখুন (কমপক্ষে ৩ অক্ষর)', 'error'); return; } if (!confirm('#' + id + ' (' + o.customer + ') বাতিল করবেন?\n\nঅর্ডার "Cancelled" হবে; কারণ সেলসম্যান দেখতে পাবে।')) return; }
+    else if (!confirm('#' + id + ' — ' + o.customer + '\nমোট ' + tk(o.amount) + '\n\nঅনুমোদন করবেন?')) return;
+    AP.busy = true; document.querySelectorAll('#apv-list .btn').forEach(b => b.disabled = true);
+    let r; try { r = await postToAPI({ action: 'apvDecide', orderId: String(id), decision, reason }); } finally { AP.busy = false; }
+    if (!r || r.status !== 'success') showToast('❌ ' + msg(r), 'error');
+    else { showToast(decision === 'approve' ? '✅ অনুমোদিত — এখন অর্ডারটি সাধারণ প্রবাহে এগোতে পারবে' : '✖ অর্ডার বাতিল হয়েছে', 'success'); try { logAction((decision === 'approve' ? 'অর্ডার অনুমোদন #' : 'অর্ডার বাতিল (কিউ) #') + id); } catch (e) {} }
+    await fetchList(); render();
+  };
+
+  /* ── 📜 কর্মী কার্যক্রম ── */
+  const EA = { items: [], total: 0, users: [], kind: '', t: null, inited: false };
+  const KIND = { '': ['সব', ''], login: ['লগইন', '🔑'], order: ['অর্ডার', '🧾'], approval: ['অনুমোদন', '✅'], admin: ['অ্যাডমিন', '🛠️'], alert: ['সতর্কতা', '🚨'], security: ['নিরাপত্তা', '🛡️'], page: ['পেজ ভিজিট', '👁️'] };
+  const fmt = ts => { try { return new Date(ts).toLocaleString('en-GB', { timeZone: 'Asia/Dhaka', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', hour12: true }); } catch (e) { return ''; } };
+  window.eaOpenPage = async function () {
+    if (window.__igEmp) return;
+    if (!EA.inited) { EA.inited = true; $('ea-chips').innerHTML = Object.keys(KIND).map(k => `<span class="ea-chip${k === EA.kind ? ' on' : ''}" data-k="${k}" onclick="eaKind('${k}')">${KIND[k][1] ? KIND[k][1] + ' ' : ''}${KIND[k][0]}</span>`).join(''); }
+    await eaLoad();
+  };
+  window.eaSearch = function () { clearTimeout(EA.t); EA.t = setTimeout(eaLoad, 450); };
+  window.eaKind = function (k) { EA.kind = k; document.querySelectorAll('#ea-chips .ea-chip').forEach(c => c.classList.toggle('on', c.dataset.k === k)); eaRender(); };
+  window.eaLoad = async function () {
+    const l = $('ea-list'); if (!l) return; l.innerHTML = '<div style="padding:24px;color:var(--text3);">⏳ লোড হচ্ছে…</div>';
+    const r = await postToAPI({ action: 'empActivity', user: $('ea-user').value, days: Number($('ea-days').value) || 7, q: ($('ea-q').value || '').trim() });
+    if (!r || r.status !== 'success') { l.innerHTML = '<div class="mp-note bad">❌ ' + esc(msg(r)) + '</div>'; return; }
+    EA.items = r.items || []; EA.total = r.total || 0;
+    const sel = $('ea-user'), cur = sel.value; if (sel.options.length <= 1 || (r.users || []).length + 1 !== sel.options.length) { sel.innerHTML = '<option value="">👥 সব কর্মী</option>' + (r.users || []).map(u => `<option value="${esc(u.id)}">${esc(u.name)} (${esc(u.role)})${u.status && u.status !== 'active' ? ' — বন্ধ' : ''}</option>`).join(''); sel.value = cur; }
+    eaRender();
+  };
+  function eaRender() {
+    const l = $('ea-list'); if (!l) return; const f = EA.items.filter(i => !EA.kind || i.kind === EA.kind);
+    const cnt = {}; EA.items.forEach(i => { cnt[i.kind] = (cnt[i.kind] || 0) + 1; });
+    document.querySelectorAll('#ea-chips .ea-chip').forEach(c => { const k = c.dataset.k, base = KIND[k][1] ? KIND[k][1] + ' ' + KIND[k][0] : KIND[k][0]; c.textContent = base + (k ? ' ' + (cnt[k] || 0) : ' ' + EA.items.length); });
+    $('ea-sum').textContent = EA.total > EA.items.length ? 'মোট ' + EA.total + 'টির মধ্যে সর্বশেষ ' + EA.items.length + 'টি দেখানো হচ্ছে — আরও সীমিত করতে কর্মী/দিন বেছে নিন' : '';
+    l.innerHTML = f.length ? f.map(i => `<div class="ea-row ${esc(i.kind)}"><div class="ea-ic">${(KIND[i.kind] || ['', '•'])[1]}</div><div><div class="ea-t"><b>${esc(i.user)}</b> — ${esc(i.text)}</div><div class="ea-m">${esc(fmt(i.ts))}</div></div></div>`).join('') : '<div class="mp-note">এই সময়ে কিছু পাওয়া যায়নি।</div>';
+  }
+})();
+</script>
+<script>
+/* 🧑‍💼 ধাপ ২: Salesman পোর্টাল (নিজের অর্ডার/কাস্টমার + নতুন অর্ডার) ও Owner-এর কাস্টমার-মালিকানা */
+(function () {
+  const MP = { tab: 'orders', products: null, orders: null, customers: null, me: null, lines: [], chk: { state: '', phone: '' }, cid: '', busy: false, q: '', cq: '', bound: false };
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const tk = n => '৳' + Math.round(Number(n) || 0).toLocaleString('en-US');
+  const STL = { Pending: ['⏳ অপেক্ষায়', 'pend'], Processing: ['🔧 প্রসেসিং', 'ok'], 'In Transit': ['🚚 কুরিয়ারে', 'ok'], Delivered: ['✅ ডেলিভার্ড', 'ok'], Returned: ['↩️ ফেরত', 'bad'], Cancelled: ['✖ বাতিল', 'bad'] };
+  const msg = d => (d && d.message) || window.__lastAPIErrorMsg || 'করা যায়নি — আবার চেষ্টা করুন';
+  const newCid = () => 'mp-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  async function load(what, force) {
+    if (what === 'orders' && (force || !MP.orders)) { const r = await postToAPI({ action: 'myOrders' }); if (r && r.status === 'success') { MP.orders = r.orders || []; MP.counts = r.counts || {}; MP.me = r.me; } else { MP.err = msg(r); } }
+    if (what === 'products' && (force || !MP.products)) { const r = await postToAPI({ action: 'myProducts' }); if (r && r.status === 'success') { MP.products = r.products || []; MP.me = r.me; } else { MP.err = msg(r); } }
+    if (what === 'cust' && (force || !MP.customers)) { const r = await postToAPI({ action: 'myCustomers' }); if (r && r.status === 'success') { MP.customers = r.customers || []; MP.me = r.me; } else { MP.err = msg(r); } }
+  }
+  function hello() { const h = $('mp-hello'); if (h && MP.me) h.textContent = MP.me.name + ' (' + MP.me.ref + ') — আপনার অর্ডার ও কাস্টমার। নতুন অর্ডার "অপেক্ষায়" থাকে; মালিক/ম্যানেজার কনফার্ম করলে এগোয়।'; }
+  window.mpOpenPage = async function () {
+    MP.err = ''; const el = $('mp-' + MP.tab); if (el && !el.innerHTML) el.innerHTML = '<div style="padding:24px;color:var(--text3);">⏳ লোড হচ্ছে…</div>';
+    await Promise.all([load('orders', true), load('products', true)]); hello(); mpTab(MP.tab);
+  };
+  window.mpTab = async function (t) {
+    MP.tab = t; document.querySelectorAll('#mp-tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
+    ['orders', 'new', 'cust'].forEach(x => { const e = $('mp-' + x); if (e) e.style.display = x === t ? '' : 'none'; });
+    if (t === 'orders') { await load('orders'); hello(); renderOrders(); }
+    else if (t === 'cust') { const e = $('mp-cust'); if (!MP.customers) e.innerHTML = '<div style="padding:24px;color:var(--text3);">⏳ লোড হচ্ছে…</div>'; await load('cust'); hello(); renderCust(); }
+    else { await load('products'); renderNew(); }
+  };
+  function errBox(id) { const e = $(id); if (e && MP.err) { e.innerHTML = '<div class="mp-note bad">❌ ' + esc(MP.err) + '</div><button class="btn" onclick="mpOpenPage()">🔄 আবার চেষ্টা</button>'; return true; } return false; }
+  /* ── অর্ডার তালিকা ── */
+  function renderOrders() {
+    const box = $('mp-orders'); if (!box) return; if (errBox('mp-orders')) return;
+    const list = (MP.orders || []), q = MP.q.toLowerCase(), c = MP.counts || {};
+    const f = list.filter(o => !q || (o.customer + ' ' + o.phone + ' ' + o.id).toLowerCase().includes(q));
+    const chips = Object.keys(STL).filter(k => c[k]).map(k => `<span class="mp-chip">${STL[k][0].split(' ')[0]} ${esc(k)}: ${c[k]}</span>`).join('');
+    box.innerHTML = `<div class="mp-chips"><span class="mp-chip">মোট ${list.length}</span>${chips}</div>
+      <input class="form-input" id="mp-q" placeholder="🔎 নাম / ফোন / অর্ডার নং" value="${esc(MP.q)}" style="margin-bottom:10px;" oninput="mpSearch(this.value)">
+      <div id="mp-olist">${f.length ? f.map(orderCard).join('') : '<div class="mp-note">' + (list.length ? 'কিছু মেলেনি' : 'এখনো কোনো অর্ডার নেই — "➕ নতুন অর্ডার" থেকে শুরু করুন') + '</div>'}</div>`;
+  }
+  function orderCard(o) {
+    const st = STL[o.status] || [esc(o.status || '—'), ''];
+    const items = (o.items || []).map(i => esc(i.product) + ' ×' + i.qty).join(', ');
+    return `<div class="mp-card" data-oid="${esc(o.id)}"><div class="mp-row"><div><div class="mp-name">#${esc(o.id)} · ${esc(o.customer)}</div><div class="mp-sub"><a href="tel:${esc(o.phone)}" style="color:var(--gold)">${esc(o.phone)}</a> · ${esc(o.date)}</div></div><span class="mp-st ${st[1]}">${st[0]}</span></div>
+      <div class="mp-sub" style="margin-top:6px;">${items}</div>
+      <div class="mp-row" style="margin-top:6px;"><span class="mp-sub">মোট ${tk(o.total + o.delivery)} (ডেলিভারি ${tk(o.delivery)})</span><span class="mp-sub">অগ্রিম ${tk(o.paid)} · বাকি ${tk(o.due)}</span></div>
+      ${o.tracking ? `<div class="mp-sub">🚚 ট্র্যাকিং: ${esc(o.tracking)}</div>` : ''}
+      ${o.apv === 'Approved' && o.status === 'Pending' ? '<div class="mp-note ok">✔ অনুমোদিত — এখন মালিক/ম্যানেজার এগিয়ে দেবেন</div>' : ''}${o.apv === 'Rejected' ? '<div class="mp-warn">✖ বাতিল — কারণ: ' + esc(String(o.apvNote || '').replace(/^Rejected:\s*/, '')) + '</div>' : ''}${o.flag && o.status === 'Pending' && o.apv !== 'Approved' && o.apv !== 'Rejected' ? '<div class="mp-warn">⚠️ দাম ডিফল্টের কম — মালিকের অনুমোদনের অপেক্ষায়</div>' : ''}</div>`;
+  }
+  window.mpSearch = function (v) { MP.q = v; const l = $('mp-olist'); if (!l) return; const q = v.toLowerCase(); const f = (MP.orders || []).filter(o => !q || (o.customer + ' ' + o.phone + ' ' + o.id).toLowerCase().includes(q)); l.innerHTML = f.length ? f.map(orderCard).join('') : '<div class="mp-note">কিছু মেলেনি</div>'; };
+  /* ── কাস্টমার ── */
+  function renderCust() {
+    const box = $('mp-cust'); if (!box) return; if (errBox('mp-cust')) return;
+    const list = MP.customers || [], q = MP.cq.toLowerCase(), f = list.filter(c => !q || (c.customer + ' ' + c.phone).toLowerCase().includes(q));
+    box.innerHTML = `<div class="mp-chips"><span class="mp-chip">আমার কাস্টমার ${list.length}</span></div>
+      <input class="form-input" placeholder="🔎 নাম / ফোন" value="${esc(MP.cq)}" style="margin-bottom:10px;" oninput="mpCSearch(this.value)">
+      <div id="mp-clist">${f.length ? f.map(custCard).join('') : '<div class="mp-note">কোনো কাস্টমার নেই — প্রথম অর্ডার দিলেই কাস্টমার আপনার নামে হবে</div>'}</div>`;
+  }
+  const custCard = c => `<div class="mp-card"><div class="mp-row"><div><div class="mp-name">${esc(c.customer)}</div><div class="mp-sub"><a href="tel:${esc(c.phone)}" style="color:var(--gold)">${esc(c.phone)}</a>${c.district ? ' · ' + esc(c.district) : ''}</div></div><button class="btn" onclick="mpReorder('${esc(c.phone)}','${esc(c.customer).replace(/'/g, '')}')">➕ অর্ডার</button></div>
+      <div class="mp-row" style="margin-top:6px;"><span class="mp-sub">অর্ডার ${c.orders} · মোট ${tk(c.total)}</span><span class="mp-sub">${c.due > 0 ? 'বাকি ' + tk(c.due) : ''}${c.last ? ' · শেষ ' + esc(c.last) : ''}</span></div></div>`;
+  window.mpCSearch = function (v) { MP.cq = v; const l = $('mp-clist'); if (!l) return; const q = v.toLowerCase(); const f = (MP.customers || []).filter(c => !q || (c.customer + ' ' + c.phone).toLowerCase().includes(q)); l.innerHTML = f.length ? f.map(custCard).join('') : '<div class="mp-note">কিছু মেলেনি</div>'; };
+  window.mpReorder = async function (phone, name) { await mpTab('new'); const p = $('mp-phone'); if (p) { p.value = phone; $('mp-cname').value = name || ''; mpPhoneChanged(); } };
+  /* ── নতুন অর্ডার ── */
+  function prodOpts(sel) { return '<option value="">— প্রোডাক্ট বাছুন —</option>' + (MP.products || []).map(p => `<option value="${esc(p.name)}" ${p.name === sel ? 'selected' : ''}>${esc(p.name)} — ${tk(p.sell)} (স্টক ${p.stock})</option>`).join(''); }
+  function renderNew() {
+    const box = $('mp-new'); if (!box) return; if (errBox('mp-new')) return;
+    if (!MP.cid) MP.cid = newCid(); if (!MP.lines.length) MP.lines = [{ product: '', qty: 1, price: '' }];
+    const keep = id => { const e = $(id); return e ? e.value : ''; };
+    const v = { phone: keep('mp-phone'), name: keep('mp-cname'), div: keep('mp-div'), dist: keep('mp-dist'), than: keep('mp-than'), addr: keep('mp-addr'), del: keep('mp-del') || '', paid: keep('mp-paid') || '', pay: keep('mp-pay') || 'COD', notes: keep('mp-notes') };
+    box.innerHTML = `<div class="mp-card">
+      <div class="form-group"><label class="form-label">📞 কাস্টমারের ফোন *</label><input class="form-input" id="mp-phone" type="tel" inputmode="numeric" maxlength="14" placeholder="01XXXXXXXXX" value="${esc(v.phone)}" oninput="mpPhoneChanged()"><div id="mp-ph-st"></div></div>
+      <div class="form-group"><label class="form-label">👤 কাস্টমারের নাম *</label><input class="form-input" id="mp-cname" maxlength="80" value="${esc(v.name)}"></div>
+      <div class="mp-two"><div class="form-group"><label class="form-label">বিভাগ</label><select class="form-select" id="mp-div" onchange="mpDivChanged()"></select></div>
+      <div class="form-group"><label class="form-label">জেলা</label><select class="form-select" id="mp-dist" onchange="mpDistChanged()"></select></div></div>
+      <div class="form-group"><label class="form-label">থানা/উপজেলা</label><select class="form-select" id="mp-than"></select></div>
+      <div class="form-group"><label class="form-label">🏠 পূর্ণ ঠিকানা *</label><textarea class="form-input" id="mp-addr" rows="2" maxlength="300" placeholder="বাড়ি/রোড/এলাকা">${esc(v.addr)}</textarea></div></div>
+      <div class="mp-card"><div style="font-weight:700;margin-bottom:8px;">🛒 প্রোডাক্ট</div><div id="mp-lines"></div><button type="button" class="btn" onclick="mpAddLine()">➕ আরেকটি প্রোডাক্ট</button></div>
+      <div class="mp-card"><div class="mp-two"><div class="form-group"><label class="form-label">🚚 ডেলিভারি চার্জ (৳)</label><input class="form-input" id="mp-del" type="number" inputmode="decimal" min="0" value="${esc(v.del)}" placeholder="0" oninput="mpTotals()"></div>
+      <div class="form-group"><label class="form-label">💵 অগ্রিম পেয়েছেন (৳)</label><input class="form-input" id="mp-paid" type="number" inputmode="decimal" min="0" value="${esc(v.paid)}" placeholder="0" oninput="mpTotals()"></div></div>
+      <div class="form-group"><label class="form-label">পেমেন্ট</label><select class="form-select" id="mp-pay">${['COD', 'Cash', 'bKash', 'Nagad', 'Bank Transfer'].map(x => `<option ${x === v.pay ? 'selected' : ''}>${x}</option>`).join('')}</select></div>
+      <div class="form-group"><label class="form-label">📝 নোট (ঐচ্ছিক)</label><input class="form-input" id="mp-notes" maxlength="400" value="${esc(v.notes)}"></div>
+      <div id="mp-tots"></div><div id="mp-err" class="mp-note bad" style="display:none"></div>
+      <button type="button" class="btn btn-gold" id="mp-submit" style="width:100%;padding:12px;font-size:15px;" onclick="mpSubmit()">✅ অর্ডার জমা দিন</button>
+      <div class="mp-sub" style="margin-top:8px;">জমা দিলে অর্ডার "অপেক্ষায়" থাকবে; মালিক/ম্যানেজার কনফার্ম না করা পর্যন্ত এগোবে না।</div></div>`;
+    fillLoc(v); renderLines(); mpTotals(); if (v.phone) mpPhoneChanged(true);
+  }
+  function fillLoc(v) {
+    const go = () => {
+      const ds = $('mp-div'); if (!ds) return;
+      ds.innerHTML = '<option value="">— বাছুন —</option>' + Object.keys(BD_LOCATIONS || {}).map(d => `<option ${d === v.div ? 'selected' : ''}>${esc(d)}</option>`).join('');
+      fillDist(v.div, v.dist, v.than);
+    };
+    try { onBDLocReady(go); } catch (e) { go(); }
+  }
+  function fillDist(div, dist, than) {
+    const dd = $('mp-dist'); if (!dd) return; const L = (BD_LOCATIONS || {})[div] || {};
+    dd.innerHTML = '<option value="">— বাছুন —</option>' + Object.keys(L).map(d => `<option ${d === dist ? 'selected' : ''}>${esc(d)}</option>`).join('');
+    fillThana(div, dist, than);
+  }
+  function fillThana(div, dist, than) {
+    const tt = $('mp-than'); if (!tt) return; const L = ((BD_LOCATIONS || {})[div] || {})[dist] || [];
+    tt.innerHTML = '<option value="">— বাছুন —</option>' + L.map(t => `<option ${t === than ? 'selected' : ''}>${esc(t)}</option>`).join('');
+  }
+  window.mpDivChanged = () => fillDist($('mp-div').value, '', '');
+  window.mpDistChanged = () => fillThana($('mp-div').value, $('mp-dist').value, '');
+  function renderLines() {
+    const box = $('mp-lines'); if (!box) return;
+    box.innerHTML = MP.lines.map((l, i) => {
+      const p = (MP.products || []).find(x => x.name === l.product), low = p && l.price !== '' && Number(l.price) < p.sell;
+      return `<div class="mp-line ${low ? 'mp-low' : ''}" data-i="${i}"><select class="form-select" onchange="mpLine(${i},'product',this.value)">${prodOpts(l.product)}</select>
+      <div class="mp-l2"><input class="form-input" type="number" inputmode="numeric" min="1" step="1" value="${esc(l.qty)}" placeholder="পরিমাণ" onchange="mpLine(${i},'qty',this.value)" oninput="mpLine(${i},'qty',this.value,1)"><input class="form-input" type="number" inputmode="decimal" min="0" value="${esc(l.price)}" placeholder="একক দাম ৳" onchange="mpLine(${i},'price',this.value)" oninput="mpLine(${i},'price',this.value,1)">
+      ${MP.lines.length > 1 ? `<button type="button" class="btn" onclick="mpDelLine(${i})" aria-label="মুছুন">🗑</button>` : '<span></span>'}</div>
+      <div class="mp-warn mp-lw" ${low ? '' : 'hidden'}>${p ? '⚠️ ডিফল্ট দাম ' + tk(p.sell) + ' — এর কম দিলে মালিকের অনুমোদন লাগবে' : ''}</div>
+      ${p && p.stock <= 0 ? '<div class="mp-warn">স্টকে নেই (তবু অর্ডার জমা যাবে, মালিক দেখবেন)</div>' : ''}</div>`;
+    }).join('');
+  }
+  window.mpAddLine = () => { if (MP.lines.length >= 20) return; MP.lines.push({ product: '', qty: 1, price: '' }); renderLines(); mpTotals(); };
+  window.mpDelLine = i => { MP.lines.splice(i, 1); renderLines(); mpTotals(); };
+  window.mpLine = function (i, k, val, soft) {
+    const l = MP.lines[i]; if (!l) return; l[k] = val;
+    if (k === 'product') { const p = (MP.products || []).find(x => x.name === val); l.price = p ? p.sell : ''; }
+    if (k === 'product') renderLines(); else { const row = document.querySelector('#mp-lines .mp-line[data-i="' + i + '"]'); if (row) { const p = (MP.products || []).find(x => x.name === l.product), low = !!(p && l.price !== '' && Number(l.price) < p.sell); row.classList.toggle('mp-low', low); const w = row.querySelector('.mp-lw'); if (w) w.hidden = !low; } }
+    mpTotals();
+  };
+  function sums() { let s = 0; MP.lines.forEach(l => { s += (Number(l.qty) || 0) * (Number(l.price) || 0); }); const d = Number(($('mp-del') || {}).value) || 0, p = Number(($('mp-paid') || {}).value) || 0; return { s, d, p, g: s + d, due: s + d - p }; }
+  window.mpTotals = function () { const e = $('mp-tots'); if (!e) return; const t = sums(); e.innerHTML = `<div class="mp-tot"><span>প্রোডাক্ট মোট</span><b>${tk(t.s)}</b></div><div class="mp-tot"><span>ডেলিভারি সহ মোট</span><b>${tk(t.g)}</b></div><div class="mp-tot"><span>বাকি (COD/বাকি)</span><b>${tk(t.due)}</b></div>`; };
+  let phTimer = null;
+  window.mpPhoneChanged = function (now) {
+    const el = $('mp-phone'), st = $('mp-ph-st'); if (!el || !st) return; const d = el.value.replace(/[^\d]/g, '');
+    MP.chk = { state: '', phone: '' }; st.innerHTML = ''; clearTimeout(phTimer);
+    if (d.length < 11) return;
+    phTimer = setTimeout(async () => {
+      const r = await postToAPI({ action: 'myCustomerCheck', phone: el.value }); if ($('mp-phone') !== el) return;
+      if (!r || r.status !== 'success') { st.innerHTML = '<div class="mp-note bad">❌ ' + esc(msg(r)) + '</div>'; return; }
+      MP.chk = { state: r.state, phone: d };
+      const cls = r.state === 'BLOCKED' ? 'bad' : 'ok'; st.innerHTML = `<div class="mp-note ${cls}">${r.state === 'BLOCKED' ? '🚫' : r.state === 'MINE' ? '✅' : '🆕'} ${esc(r.message)}</div>`;
+      if (r.state === 'MINE' && r.prefill) { const n = $('mp-cname'), a = $('mp-addr'); if (n && !n.value) n.value = r.prefill.customer || ''; if (a && !a.value) a.value = r.prefill.address || ''; }
+    }, now ? 0 : 350);
+  };
+  function fail(m) { const e = $('mp-err'); if (e) { e.style.display = ''; e.textContent = '❌ ' + m; try { e.scrollIntoView({ block: 'nearest' }); } catch (x) {} } }
+  window.mpSubmit = async function () {
+    if (MP.busy) return; const e0 = $('mp-err'); if (e0) e0.style.display = 'none';
+    const g = id => ($(id) ? $(id).value.trim() : ''), phone = g('mp-phone').replace(/[^\d+]/g, '');
+    if (!/^(\+?88)?01[3-9]\d{8}$/.test(phone)) return fail('ফোন নম্বর ঠিক নয় (যেমন 01712345678)');
+    if (MP.chk.state === 'BLOCKED') return fail('এই কাস্টমার আপনার নয় — অর্ডার জমা দেওয়া যাবে না');
+    if (g('mp-cname').length < 2) return fail('কাস্টমারের নাম লিখুন');
+    if (g('mp-addr').length < 6) return fail('পূর্ণ ঠিকানা লিখুন');
+    const items = [];
+    for (const l of MP.lines) { if (!l.product) return fail('সব লাইনে প্রোডাক্ট বাছুন'); const q = Number(l.qty), p = Number(l.price); if (!(q >= 1) || Math.floor(q) !== q) return fail('পরিমাণ পূর্ণ সংখ্যা (১ বা বেশি) হতে হবে'); if (!(p >= 0) || l.price === '') return fail('প্রতি লাইনে দাম দিন'); items.push({ product: l.product, qty: q, price: p }); }
+    const t = sums(); if (t.p > t.g) return fail('অগ্রিম মোটের চেয়ে বেশি হতে পারে না');
+    const low = MP.lines.filter(l => { const p = (MP.products || []).find(x => x.name === l.product); return p && Number(l.price) < p.sell; });
+    const summary = `অর্ডার জমা দেবেন?\n\n${g('mp-cname')} · ${phone}\n` + items.map(i => `• ${i.product} ×${i.qty} @ ${tk(i.price)}`).join('\n') + `\n\nডেলিভারি সহ মোট ${tk(t.g)} · অগ্রিম ${tk(t.p)} · বাকি ${tk(t.due)}` + (low.length ? '\n\n⚠️ কিছু প্রোডাক্টের দাম ডিফল্টের কম — মালিকের অনুমোদন লাগবে।' : '');
+    if (!confirm(summary)) return;
+    MP.busy = true; const btn = $('mp-submit'); if (btn) { btn.disabled = true; btn.textContent = '⏳ জমা হচ্ছে…'; }
+    let r; try { r = await postToAPI({ action: 'myAddOrder', cid: MP.cid, phone, customer: g('mp-cname'), division: g('mp-div'), district: g('mp-dist'), thana: g('mp-than'), address: g('mp-addr'), items, delivery: Number(g('mp-del')) || 0, paid: Number(g('mp-paid')) || 0, payment: g('mp-pay'), notes: g('mp-notes') }); } finally { MP.busy = false; }
+    if (!r || r.status !== 'success') { if (btn) { btn.disabled = false; btn.textContent = '✅ অর্ডার জমা দিন'; } return fail(msg(r)); }
+    try { showToast('✅ ' + (r.message || 'অর্ডার জমা হয়েছে'), 'success'); } catch (x) {}
+    MP.cid = ''; MP.lines = []; MP.chk = { state: '', phone: '' }; MP.orders = null; MP.customers = null; MP.products = null;
+    ['mp-phone', 'mp-cname', 'mp-addr', 'mp-del', 'mp-paid', 'mp-notes'].forEach(id => { const e = $(id); if (e) e.value = ''; });
+    await mpTab('orders');
+  };
+  /* ── Owner: কাস্টমার-মালিকানা ── */
+  const CO = { list: [], salesmen: [], lookup: null };
+  window.coOpen = async function () { document.getElementById('modal-custown').classList.add('open'); const q = $('co-q'); if (q) q.value = ''; await coSearch(); };
+  window.coSearch = async function () {
+    const q = ($('co-q') || {}).value || '', box = $('co-body'); if (!box) return; box.innerHTML = '<div style="padding:16px;color:var(--text3)">⏳ লোড হচ্ছে…</div>';
+    const r = await postToAPI({ action: 'custOwnerList', q: q.trim() }); if (!r || r.status !== 'success') { box.innerHTML = '<div class="mp-note bad">❌ ' + esc(msg(r)) + '</div>'; return; }
+    CO.list = r.owners || []; CO.salesmen = r.salesmen || []; CO.lookup = r.lookup || null; coRender();
+  };
+  function coSel(cur) { return '<option value="HOUSE">কোম্পানি (কোনো সেলসম্যান নয়)</option>' + CO.salesmen.map(s => `<option value="${esc(s.ref)}" ${s.ref === cur ? 'selected' : ''}>${esc(s.ref)} · ${esc(s.name)}</option>`).join(''); }
+  function coRender() {
+    const box = $('co-body'); let h = '';
+    if (CO.lookup) { const L = CO.lookup, who = L.state === 'FREE' ? 'কেউ নয় (নতুন)' : (L.owner ? esc(L.owner.name || L.owner.ref) + (L.owner.ref && L.owner.ref !== 'HOUSE' ? ' (' + esc(L.owner.ref) + ')' : '') : '—');
+      h += `<div class="mp-card"><div class="mp-name">${esc(L.key)}</div><div class="mp-sub">বর্তমান মালিক: <b>${who}</b>${L.legacy ? ' · পুরনো অর্ডার থেকে ধরা' : ''}</div><div class="mp-row" style="margin-top:8px;gap:6px;"><select class="form-select" id="co-sel-new">${coSel(L.owner && L.owner.ref)}</select><button class="btn btn-gold" onclick="coAssign('${esc(L.key)}','co-sel-new')">বদলান</button></div></div>`; }
+    h += CO.list.length ? CO.list.map((c, i) => `<div class="mp-card"><div class="mp-row"><div><div class="mp-name">${esc(c.customer || c.phone)}</div><div class="mp-sub">${esc(c.key)} · ${esc(c.since)}</div></div><span class="mp-st ${c.ref === 'HOUSE' ? '' : 'ok'}">${c.ref === 'HOUSE' ? 'কোম্পানি' : esc(c.ref) + ' · ' + esc(c.name)}</span></div>
+      <div class="mp-row" style="margin-top:8px;gap:6px;"><select class="form-select" id="co-sel-${i}">${coSel(c.ref)}</select><button class="btn" onclick="coAssign('${esc(c.key)}','co-sel-${i}')">বদলান</button></div></div>`).join('') : '<div class="mp-note">এখনো কোনো মালিকানা-সারি নেই (সেলসম্যান প্রথম অর্ডার করলে এখানে আসবে)</div>';
+    box.innerHTML = h;
+  }
+  window.coAssign = async function (key, selId) {
+    const ref = ($(selId) || {}).value; if (!key || !ref) return;
+    const pin = await _askPartnerPin('মালিকানা বদলাতে আপনার (Owner) PIN দিন'); if (!pin) return;
+    const r = await postToAPI({ action: 'custAssign', pin, phone: key, smRef: ref }); if (!r || r.status !== 'success') { showToast('❌ ' + msg(r), 'error'); return; }
+    showToast('✅ ' + (r.message || 'বদলানো হয়েছে'), 'success'); try { logAction('কাস্টমার মালিকানা বদল: ' + key + ' → ' + (r.name || ref)); } catch (x) {} await coSearch();
+  };
 })();
 </script>
 
