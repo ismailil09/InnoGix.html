@@ -1943,15 +1943,15 @@ tbody td.muted{color:var(--text3);}
         <div id="inv-warranty" style="margin-top:calc(var(--u)*12px);page-break-inside:avoid;"></div>
 
         <!-- ══ SIGNATURE ══ -->
-        <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-top:calc(var(--u)*10px + 10px);padding:0 6px;page-break-inside:avoid;">
-          <div style="width:190px;text-align:center;">
+        <div style="display:grid;grid-template-columns:minmax(0,1fr) 124px minmax(0,1fr);column-gap:14px;align-items:start;margin-top:calc(var(--u)*10px + 10px);padding:0 6px;page-break-inside:avoid;">
+          <div style="grid-column:1;grid-row:1;justify-self:start;width:100%;max-width:230px;text-align:center;">
             <div style="height:calc(var(--u)*12px + 24px);"></div>
             <div style="border-top:1px solid #8d97ad;padding-top:6px;font-size:13px;font-weight:700;color:#111a2e;">গ্রাহকের স্বাক্ষর</div>
           </div>
-          <div id="inv-fb-qr" style="display:none;width:124px;text-align:center;">
+          <div id="inv-fb-qr" style="display:none;grid-column:2;grid-row:1;justify-self:center;width:124px;text-align:center;">
             <a id="inv-fb-qr-link" target="_blank" rel="noopener" style="display:block;text-decoration:none;color:#0f2a5c;"><img id="inv-fb-qr-img" alt="InnoGix Community QR" width="74" height="74" style="width:74px;height:74px;display:block;margin:0 auto;"><div style="font-size:10.5px;font-weight:700;line-height:1.25;margin-top:2px;color:#0f2a5c;">InnoGix Community<br>স্ক্যান করে রিভিউ দিন</div></a>
           </div>
-          <div id="inv-sig-box" style="width:250px;text-align:center;">
+          <div id="inv-sig-box" style="grid-column:3;grid-row:1;justify-self:end;width:100%;max-width:230px;text-align:center;">
             <div style="height:calc(var(--u)*12px + 24px);display:flex;align-items:flex-end;justify-content:center;"><img id="inv-sig-img" alt="" style="display:none;max-height:calc(var(--u)*12px + 24px);max-width:190px;width:auto;height:auto;object-fit:contain;margin-bottom:-3px;"></div>
             <div style="border-top:1px solid #8d97ad;padding-top:6px;">
               <div id="inv-sig-name" style="display:none;font-size:14px;font-weight:700;color:#0f2a5c;line-height:1.5;"></div>
@@ -2075,6 +2075,20 @@ tbody td.muted{color:var(--text3);}
       <div id="usr-form-err" style="color:var(--red);font-size:12px;min-height:16px;"></div>
     </div>
     <div class="modal-footer"><button class="btn" onclick="closeModal('user')">বাতিল</button><button class="btn btn-gold" onclick="usrSave()">💾 সংরক্ষণ (PIN লাগবে)</button></div>
+  </div>
+</div>
+<div class="modal-overlay" id="modal-stf-form">
+  <div class="modal-box">
+    <div class="modal-header"><span class="modal-title" id="stf-form-title">➕ নতুন কর্মী ফাইল</span><button class="modal-close" onclick="stfCloseForm()">✕</button></div>
+    <div class="modal-body" id="stf-fm"></div>
+    <div id="stf-form-err" style="color:var(--red);font-size:12px;min-height:16px;padding:0 20px;"></div>
+    <div class="modal-footer"><button class="btn" onclick="stfCloseForm()">বাতিল</button><button class="btn btn-gold" id="stf-save-btn" onclick="stfSave()">💾 সংরক্ষণ</button></div>
+  </div>
+</div>
+<div class="modal-overlay" id="modal-stf-hist">
+  <div class="modal-box" style="max-width:560px;width:96%;">
+    <div class="modal-header"><span class="modal-title" id="stf-hist-title">📜 ইতিহাস</span><button class="modal-close" onclick="closeModal('stf-hist')">✕</button></div>
+    <div class="modal-body" id="stf-hist-body" style="max-height:70vh;overflow:auto;"></div>
   </div>
 </div>
 <div class="modal-overlay" id="modal-custown">
@@ -2434,6 +2448,7 @@ body.emp-nomoney .profit-split-badge{display:none}
   <div class="nav-item" id="nav-users" style="display:none" onclick="showPage('users',this)"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>কর্মী ও অ্যাক্সেস</div>
 
   <div class="nav-item" id="nav-empact" style="display:none" onclick="showPage('empact',this)"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></span>কর্মী কার্যক্রম</div>
+  <div class="nav-item" id="nav-stf" style="display:none" onclick="showPage('stf',this)"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg></span>কর্মী ফাইল<span class="nav-badge gold" id="stf-badge" style="display:none">0</span></div>
   <div class="nav-item" id="nav-e2fa" style="display:none" onclick="e2faOpen()"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>২-ধাপ যাচাই</div>  <div class="nav-item" onclick="showPage('activity-log',this)"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/></svg></span>অ্যাক্টিভিটি লগ</div>
   <div class="nav-item" onclick="showPage('recycle-bin',this)" id="nav-recycle-bin"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></svg></span>রিসাইকেল বিন<span class="nav-badge" id="bin-badge" style="display:none">0</span></div>
   <div class="nav-item" onclick="openModal('change-pin')"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z"/><circle cx="16.5" cy="7.5" r=".5" fill="currentColor"/></svg></span>PIN পরিবর্তন</div>
@@ -6410,6 +6425,24 @@ body.light #page-expense{--x-cyan:#52525B;--x-blue:#52525B}
       <div id="ea-list"><div style="padding:24px;color:var(--text3);">⏳ লোড হচ্ছে…</div></div>
     </div>
 
+    <div class="page" id="page-stf">
+      <div class="breadcrumb">InnoGix / <span>কর্মী ফাইল</span></div>
+      <div class="section-head">
+        <h2>🗂️ কর্মী ফাইল</h2>
+        <p>অফিস-কর্মকর্তাদের (ম্যানেজার, অ্যাকাউন্ট্যান্ট ইত্যাদি) স্থায়ী ফাইল — সিরিয়াল STF-001…, CV/NID/এগ্রিমেন্টের লিংক, গোপন তথ্য (PIN-লক)। সেলসম্যানরা আগের <b>Salesmen</b> পেজেই থাকবেন। শুধু Owner দেখতে পারেন।</p>
+      </div>
+      <div class="stf-bar">
+        <input class="form-input" id="stf-q" placeholder="🔎 নাম / সিরিয়াল / ফোন / পদ / ট্যাগ…" oninput="stfSearch()">
+        <button class="btn btn-gold" onclick="stfNew()">➕ নতুন ফাইল</button>
+        <button class="btn" onclick="stfCsv()">⬇ CSV</button>
+        <button class="btn" onclick="stfHistAll()">📜 ইতিহাস</button>
+      </div>
+      <div id="stf-ban"></div>
+      <div class="ea-chips" id="stf-chips"></div>
+      <div id="stf-count" style="font-size:12px;color:var(--text3);margin-bottom:6px;"></div>
+      <div id="stf-list"><div style="padding:24px;color:var(--text3);">⏳ লোড হচ্ছে…</div></div>
+    </div>
+
     <!-- ══════════════════════════════════════════
          RECYCLE BIN PAGE
     ══════════════════════════════════════════ -->
@@ -7548,7 +7581,7 @@ body.light #page-expense{--x-cyan:#52525B;--x-blue:#52525B}
 // ═══════════════════════════════════════════════════════════════
 
 // ⚠️ এখানে আপনার Google Apps Script Web App URL বসান (Deploy > New Deployment > Web App)
-      const API_URL = "https://script.google.com/macros/s/AKfycby5O5HzmX5jcYSnnzMbtaesyTRLNHIlLC8JYQn3xzEPuTKNrKzcVHIPO9w4M8_tQ0orYg/exec"; // ← এই URL পরিবর্তন করুন // ← এখানে আপনার Google Apps Script URL বসান
+      const API_URL = "https://script.google.com/macros/s/AKfycbzVRn2YI_tIZK6eUUMeJsnkPOxOr7DucRuNt915MeIet-No0k6gYjxOK-mMZZPypDQFJw/exec"; // ← এই URL পরিবর্তন করুন // ← এখানে আপনার Google Apps Script URL বসান
 
 // ─── CONNECTION STATE ────────────────────────────────────────
 let apiConnected = false;
@@ -8498,7 +8531,7 @@ function igEmpApplyMenu() {
   const items = [...document.querySelectorAll('#sidebar .nav-item')];
   items.forEach(n => {
     const oc = n.getAttribute('onclick') || '', m = oc.match(/showPage\('([^']+)'/); let show = true;
-    if (n.id === 'nav-users' || n.id === 'nav-empact') show = own;
+    if (n.id === 'nav-users' || n.id === 'nav-empact' || n.id === 'nav-stf') show = own;
     if (n.id === 'nav-e2fa') show = !!e;
     else if (n.id === 'nav-myportal') show = !!(e && e.smId);
     else if (e) { if (m) { const a = IGX_PAGE_ACT[m[1]]; show = a === '*' || (!!a && e.allowSet.has(a)); } else show = /change-pin|igCycleAutoLock/.test(oc); }
@@ -8511,6 +8544,7 @@ function igEmpApplyMenu() {
   });
   document.body.classList.toggle('emp-user', !!e); document.body.classList.toggle('emp-nomoney', !!e && !e.money);
   try { if (window.apvBadgeRefresh) setTimeout(() => window.apvBadgeRefresh(true), 600); } catch (x) {}
+  try { if (window.stfBadgeRefresh) setTimeout(() => window.stfBadgeRefresh(true), 900); } catch (x) {}
   if (e) {
     const cur = document.querySelector('#sidebar .nav-item.active');
     if (!cur || cur.style.display === 'none') { const first = items.find(n => n.style.display !== 'none' && /showPage\(/.test(n.getAttribute('onclick') || '')); if (first) first.click(); }
@@ -11561,7 +11595,7 @@ const pageTitles = {
   'activity-log':['অ্যাক্টিভিটি লগ','— Audit Trail'],
   'recycle-bin':['রিসাইকেল বিন','— মুছে ফেলা ডেটা পুনরুদ্ধার'],
   users:['কর্মী ও অ্যাক্সেস','— Owner-only'], myportal:['আমার কাজ','— অর্ডার ও কাস্টমার'],
-  approvals:['অর্ডার অনুমোদন','— সেলসম্যানের জমা দেওয়া অর্ডার'], empact:['কর্মী কার্যক্রম','— Owner-only'],
+  approvals:['অর্ডার অনুমোদন','— সেলসম্যানের জমা দেওয়া অর্ডার'], empact:['কর্মী কার্যক্রম','— Owner-only'], stf:['কর্মী ফাইল','— Owner-only'],
   architecture:['Architecture','— System Guide'], formulas:['Formula Guide','— Reference'],
   setup:['Setup Roadmap','— Implementation Plan'],
   'strategy-hub':['🎯 Strategy & Task Hub','— Daily Tasks, Strategic Roadmap & Idea Box'],
@@ -11597,6 +11631,7 @@ function showPage(id, el) {
   if(id==='myportal' && window.mpOpenPage) mpOpenPage();
   if(id==='approvals' && window.apvOpenPage) apvOpenPage();
   if(id==='empact' && window.eaOpenPage) eaOpenPage();
+  if(id==='stf' && window.stfOpenPage) stfOpenPage();
   if(id==='strategy-hub') loadStrategyHubAll();
   if(id==='salesmen' && window.smOpenPage) smOpenPage();
   if(id==='production' && window.prOpenPage) prOpenPage();
@@ -33927,6 +33962,390 @@ ${D.dist.length ? `<h2>📍 জেলা অনুযায়ী</h2>${tb(['জ
 })();
 </script>
 <script>
+/* ✅ সেশন-হার্টবিট: "বন্ধ"/লগআউট করা ডিভাইস নিজে থেকেই লক হয় (পোলিং ~৪৫ সেকেন্ড + ট্যাবে ফিরলেই) */
+(function(){
+  let busy=false,last=0;
+  async function beat(){
+    if(busy||document.hidden||typeof isLocked==='undefined'||isLocked||!currentPartner||!window.__igxToken) return;
+    if(typeof API_URL==='undefined'||!API_URL||!String(API_URL).includes('script.google.com')) return;
+    busy=true; let t=null;
+    try{
+      const af=igAuthFields(); const ctrl=new AbortController(); t=setTimeout(()=>ctrl.abort(),12000);
+      const res=await fetch(API_URL+'?action=secPing',{method:'POST',redirect:'follow',signal:ctrl.signal,headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({action:'secPing'},af))});
+      const d=await res.json();
+      if(d&&d.status==='error'&&d.code==='AUTH') igOnAuthError(d);
+    }catch(e){ /* নেটওয়ার্ক সমস্যা — চুপচাপ, পরেরবার আবার */ }
+    finally{ if(t) clearTimeout(t); busy=false; last=Date.now(); }
+  }
+  setInterval(beat,45000);
+  document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&Date.now()-last>10000) beat(); });
+  window.addEventListener('online',()=>{ beat(); });
+  window.__igBeat=beat;
+})();
+</script>
+<script>
+/* 🗂️ কর্মী ফাইল (Staff Directory) — অফিস-কর্মকর্তাদের স্থায়ী ফাইল · শুধু Owner */
+(function () {
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const msg = d => (d && d.message) || window.__lastAPIErrorMsg || 'করা যায়নি — আবার চেষ্টা করুন';
+  const toast = (m, t) => { try { showToast(m, t || 'success'); } catch (e) {} };
+  // postToAPI ব্যর্থ হলে false ফেরায় (বার্তা __lastAPIErrorMsg-এ) — তাই PIN-ভুল বার্তা দেখে বোঝা হয়
+  const pinFail = r => { const m = String((r && r.message) || window.__lastAPIErrorMsg || ''); return /PIN/.test(m) && !/অনেকবার|কিছুক্ষণ|লক/.test(m); };
+  const isOwner = () => !window.__igEmp && String(window.__igRole || '') === 'Owner';
+  const S = { items: [], accounts: [], counts: {}, docSlots: [], docReq: [], nextRef: '', today: '', filter: 'active', q: '', loaded: false, busy: false, err: '',
+    form: { serial: null, secret: null, pin: '', cid: '', locked: true, others: [] }, last: 0 };
+  const STATUS = { active: ['সক্রিয়', '🟢'], leave: ['ছুটিতে', '🟡'], left: ['ছেড়ে গেছে', '⚪'] };
+  const TYPE = { full: 'ফুল-টাইম', part: 'পার্ট-টাইম', contract: 'চুক্তিভিত্তিক' };
+  const FILTERS = [['active', '🟢 সক্রিয়'], ['leave', '🟡 ছুটিতে'], ['left', '⚪ ছেড়ে গেছে'], ['missing', '⚠ ডকুমেন্ট বাকি'], ['expiring', '⏰ মেয়াদ'], ['archived', '🗄 আর্কাইভ'], ['all', 'সব']];
+  const SEC_LABEL = { nid: 'NID নম্বর', dob: 'জন্মতারিখ', guarantor: 'জামিনদার', salary: 'বেতন (৳)', payMethod: 'পেমেন্ট মাধ্যম', payAcct: 'অ্যাকাউন্ট/নম্বর' };
+
+  // ───── CSS ─────
+  const css = document.createElement('style');
+  css.textContent = `
+  .stf-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+  .stf-bar .form-input{flex:1 1 220px;min-width:0}
+  .stf-sum{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+  .stf-kpi{background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:8px 14px;min-width:92px}
+  .stf-kpi b{display:block;font-size:18px;color:var(--gold)} .stf-kpi span{font-size:11px;color:var(--text3)}
+  .stf-card{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:12px 14px;margin-bottom:10px}
+  .stf-card.arch{opacity:.65}
+  .stf-top{display:flex;gap:10px;align-items:flex-start;justify-content:space-between}
+  .stf-ref{font-size:11px;font-weight:700;color:var(--gold);letter-spacing:.6px;border:1px solid #5A4A12;border-radius:6px;padding:1px 7px;margin-right:6px;white-space:nowrap}
+  .stf-name{font-weight:700;font-size:15px;color:var(--text);word-break:break-word}
+  .stf-sub{font-size:12px;color:var(--text3);margin-top:3px;word-break:break-word}
+  .stf-pill{font-size:11px;padding:2px 9px;border-radius:999px;border:1px solid var(--border);color:var(--text2);white-space:nowrap}
+  .stf-pill.warn{color:var(--gold);border-color:#5A4A12} .stf-pill.bad{color:var(--red);border-color:#5b2020} .stf-pill.ok{color:var(--green)}
+  .stf-docs{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+  .stf-doc{font-size:11.5px;padding:3px 9px;border-radius:8px;border:1px solid var(--border);color:var(--text2);text-decoration:none;display:inline-block}
+  .stf-doc.has{color:var(--green);border-color:#1f4d2e} .stf-doc.no{color:var(--gold);border-color:#5A4A12;border-style:dashed}
+  .stf-act{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+  .stf-act .btn{padding:5px 11px;font-size:12px}
+  .stf-sec{margin-top:8px;border:1px dashed #5A4A12;border-radius:10px;padding:8px 10px;font-size:12.5px}
+  .stf-sec div{display:flex;justify-content:space-between;gap:10px;padding:2px 0;border-bottom:1px solid var(--border)} .stf-sec div:last-child{border-bottom:0}
+  .stf-sec span{color:var(--text3)} .stf-sec b{color:var(--text);word-break:break-all;text-align:right}
+  .stf-ban{font-size:12.5px;line-height:1.55;padding:8px 11px;border-radius:9px;border:1px solid #5A4A12;color:var(--gold);margin-bottom:8px;background:rgba(205,169,53,.06)}
+  .stf-ban.bad{border-color:#5b2020;color:var(--red);background:rgba(248,81,73,.06)}
+  .stf-fm h4{margin:14px 0 6px;font-size:13px;color:var(--gold)} .stf-fm h4:first-child{margin-top:0}
+  .stf-g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .stf-oth{display:grid;grid-template-columns:1fr 2fr auto;gap:6px;margin-bottom:6px}
+  .stf-lockbox{border:1px dashed #5A4A12;border-radius:10px;padding:10px;font-size:12.5px;color:var(--text2)}
+  #modal-stf-form .modal-box{max-width:640px;width:96%;max-height:92vh;display:flex;flex-direction:column}
+  #modal-stf-form .modal-body{overflow:auto}
+  @media(max-width:600px){.stf-g2{grid-template-columns:1fr}.stf-oth{grid-template-columns:1fr 1fr auto}.stf-top{flex-direction:column}}
+  `;
+  document.head.appendChild(css);
+
+  // ───── PIN ─────
+  async function askPin(label) { return await _askPartnerPin(label); }
+
+  // ───── ডেটা ─────
+  async function fetchList() {
+    const r = await postToAPI({ action: 'stfList' });
+    if (r && r.status === 'success') {
+      S.items = r.items || []; S.accounts = r.accounts || []; S.counts = r.counts || {}; S.docSlots = r.docSlots || []; S.docReq = r.docReq || [];
+      S.nextRef = r.nextRef || ''; S.today = r.today || ''; S.loaded = true; S.err = ''; S.last = Date.now(); badge(); return true;
+    }
+    S.err = msg(r); return false;
+  }
+  function badge() {
+    const b = $('stf-badge'); if (!b) return; const c = S.counts || {};
+    const n = (c.expiring || 0) + (c.loginWarn || 0) + (c.missing || 0);
+    b.textContent = n; b.style.display = n > 0 ? '' : 'none';
+  }
+  window.stfBadgeRefresh = async function (force) {
+    try { if (!isOwner()) return; if (!force && Date.now() - S.last < 180000) return; if (typeof apiConnected !== 'undefined' && !apiConnected) return; await fetchList(); } catch (e) {}
+  };
+  window.stfOpenPage = async function () {
+    if (!isOwner()) return;
+    const l = $('stf-list'); if (!l) return;
+    if (!S.loaded) l.innerHTML = '<div style="padding:24px;color:var(--text3);">⏳ লোড হচ্ছে…</div>';
+    const ok = await fetchList(); if (!ok) { l.innerHTML = '<div class="mp-note bad">❌ ' + esc(S.err) + '</div>'; return; }
+    renderAll();
+  };
+
+  // ───── তালিকা ─────
+  function visible() {
+    const q = S.q.trim().toLowerCase(), f = S.filter;
+    return S.items.filter(o => {
+      if (f === 'archived') { if (!o.archived) return false; }
+      else if (f !== 'all' && o.archived) return false;
+      if (f === 'active' || f === 'leave' || f === 'left') { if (o.status !== f) return false; }
+      if (f === 'missing') { if (!(o.status !== 'left' && o.missing.length)) return false; }
+      if (f === 'expiring') { if (!(o.expiry.state === 'soon' || o.expiry.state === 'expired')) return false; }
+      if (q) { const hay = [o.ref, o.name, o.designation, o.department, o.phone, o.wa, o.email, o.tags, o.presentAddr, o.permAddr, o.notes].join(' ').toLowerCase(); if (hay.indexOf(q) < 0) return false; }
+      return true;
+    }).sort((a, b) => a.serial - b.serial);
+  }
+  function renderAll() { renderBanners(); renderChips(); renderList(); }
+  function renderBanners() {
+    const el = $('stf-ban'); if (!el) return; const c = S.counts || {}, h = [];
+    const exp = S.items.filter(o => !o.archived && o.status !== 'left' && (o.expiry.state === 'soon' || o.expiry.state === 'expired'));
+    if (exp.length) h.push('<div class="stf-ban">⏰ এগ্রিমেন্টের মেয়াদ: ' + exp.map(o => esc(o.ref + ' ' + o.name) + (o.expiry.state === 'expired' ? ' <b>(' + Math.abs(o.expiry.days) + ' দিন আগে শেষ)</b>' : ' <b>(' + o.expiry.days + ' দিন বাকি)</b>')).join(' · ') + '</div>');
+    const lw = S.items.filter(o => o.loginWarn);
+    if (lw.length) h.push('<div class="stf-ban bad">🚨 ছেড়ে গেছে/আর্কাইভ কিন্তু লগইন এখনো <b>সক্রিয়</b>: ' + lw.map(o => esc(o.ref + ' ' + o.name)).join(' · ') + ' — <b>👥 কর্মী ও অ্যাক্সেস</b> পেজ থেকে অ্যাকাউন্ট বন্ধ করুন।</div>');
+    if (c.missing) h.push('<div class="stf-ban">⚠ ' + c.missing + ' জনের জরুরি ডকুমেন্ট (ছবি/CV/NID/এগ্রিমেন্ট) বাকি — "⚠ ডকুমেন্ট বাকি" ফিল্টারে দেখুন।</div>');
+    el.innerHTML = h.join('');
+  }
+  function renderChips() {
+    const el = $('stf-chips'); if (!el) return; const c = S.counts || {};
+    const n = { active: c.active, leave: c.leave, left: c.left, missing: c.missing, expiring: c.expiring, archived: c.archived, all: c.total };
+    el.innerHTML = FILTERS.map(f => `<span class="ea-chip${S.filter === f[0] ? ' on' : ''}" data-f="${f[0]}">${f[1]} ${n[f[0]] || 0}</span>`).join('');
+  }
+  function docChips(o) {
+    const out = [];
+    (S.docSlots || []).forEach(s => {
+      const u = o.docs[s[0]], req = (S.docReq || []).indexOf(s[0]) > -1;
+      if (u) out.push(`<a class="stf-doc has" href="${esc(u)}" target="_blank" rel="noopener noreferrer">✅ ${esc(s[1])}</a>`);
+      else if (req && o.status !== 'left') out.push(`<span class="stf-doc no">⚠ ${esc(s[1])} নেই</span>`);
+    });
+    (o.docs.others || []).forEach(x => out.push(`<a class="stf-doc has" href="${esc(x.u)}" target="_blank" rel="noopener noreferrer">📎 ${esc(x.t)}</a>`));
+    return out.length ? '<div class="stf-docs">' + out.join('') + '</div>' : '';
+  }
+  function card(o) {
+    const st = STATUS[o.status] || STATUS.active;
+    let ex = '';
+    if (o.expiry.state === 'expired') ex = `<span class="stf-pill bad">⏰ এগ্রিমেন্ট শেষ (${esc(o.agreeExpiry)})</span>`;
+    else if (o.expiry.state === 'soon') ex = `<span class="stf-pill warn">⏰ ${o.expiry.days} দিন বাকি (${esc(o.agreeExpiry)})</span>`;
+    else if (o.expiry.state === 'ok') ex = `<span class="stf-pill">📅 মেয়াদ ${esc(o.agreeExpiry)}</span>`;
+    const acc = o.loginId ? (S.accounts.find(a => a.id === o.loginId) || null) : null;
+    const login = o.loginId ? `<span class="stf-pill${o.loginWarn ? ' bad' : ''}">🔑 ${acc ? '@' + esc(acc.username) + (acc.status !== 'Active' ? ' (বন্ধ)' : '') : esc(o.loginId)}${o.loginWarn ? ' — এখনো সক্রিয়!' : ''}</span>` : '';
+    const sub = [o.designation, o.department].filter(Boolean).map(esc).join(' · ');
+    const tel = o.phone ? `<a href="tel:${esc(o.phone)}" style="color:var(--gold)">${esc(o.phone)}</a>` : '';
+    const stat = o.status !== 'active' ? `<div class="stf-sub">${st[0]}${o.statusDate ? ' · ' + esc(o.statusDate) : ''}${o.statusReason ? ' — ' + esc(o.statusReason) : ''}</div>` : '';
+    return `<div class="stf-card${o.archived ? ' arch' : ''}" data-s="${o.serial}">
+      <div class="stf-top"><div><div class="stf-name"><span class="stf-ref">${esc(o.ref)}</span>${esc(o.name)}</div>
+        <div class="stf-sub">${sub || '—'}${tel ? ' · ' + tel : ''}${o.joinDate ? ' · যোগদান ' + esc(o.joinDate) : ''}</div>${stat}</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">${o.archived ? '<span class="stf-pill">🗄 আর্কাইভ</span>' : ''}<span class="stf-pill">${st[1]} ${st[0]}</span><span class="stf-pill">${esc(TYPE[o.type] || TYPE.full)}</span></div></div>
+      ${docChips(o)}
+      <div style="display:flex;gap:6px;flex-wrap:wrap">${ex}${login}${o.tags ? o.tags.split(',').map(t => `<span class="stf-pill">#${esc(t)}</span>`).join('') : ''}</div>
+      ${o.notes ? `<div class="stf-sub" style="margin-top:6px">📝 ${esc(o.notes)}</div>` : ''}
+      <div id="stf-sec-${o.serial}"></div>
+      <div class="stf-act"><button class="btn" data-a="edit" data-s="${o.serial}">✏️ এডিট</button><button class="btn" data-a="reveal" data-s="${o.serial}">👁 গোপন তথ্য (PIN)</button><button class="btn" data-a="hist" data-s="${o.serial}">📜 ইতিহাস</button><button class="btn" data-a="arch" data-s="${o.serial}">${o.archived ? '♻️ ফিরিয়ে আনুন' : '🗄 আর্কাইভ'}</button></div>
+    </div>`;
+  }
+  function renderList() {
+    const l = $('stf-list'); if (!l) return; const f = visible();
+    $('stf-count').textContent = f.length + ' / ' + S.items.length + ' ফাইল' + ' · পরের সিরিয়াল ' + (S.nextRef || '—');
+    if (!S.items.length) { l.innerHTML = '<div class="mp-note">এখনো কোনো ফাইল নেই। <b>➕ নতুন ফাইল</b> চেপে প্রথম কর্মকর্তার ফাইল খুলুন (পরিচিতি, CV/NID/এগ্রিমেন্টের লিংক, গোপন তথ্য — সব এক জায়গায়)।</div>'; return; }
+    l.innerHTML = f.length ? f.map(card).join('') : '<div class="mp-note">এই ফিল্টারে কোনো ফাইল নেই।</div>';
+  }
+
+  // ───── ইভেন্ট ─────
+  document.addEventListener('click', function (e) {
+    const chip = e.target.closest && e.target.closest('#stf-chips .ea-chip');
+    if (chip) { S.filter = chip.dataset.f; renderChips(); renderList(); return; }
+    const b = e.target.closest && e.target.closest('#page-stf .stf-act [data-a]');
+    if (!b) return; const s = Number(b.dataset.s), a = b.dataset.a;
+    if (a === 'edit') stfEdit(s); else if (a === 'reveal') stfShow(s); else if (a === 'arch') stfArch(s); else if (a === 'hist') stfHist(s);
+  });
+  window.stfSearch = function () { S.q = ($('stf-q') || {}).value || ''; renderList(); };
+
+  // ───── গোপন তথ্য দেখা (PIN) ─────
+  async function revealData(serial) {
+    for (let i = 0; i < 3; i++) {
+      const pin = await askPin('গোপন তথ্য দেখতে আপনার (Owner) PIN দিন'); if (!pin) return null;
+      const r = await postToAPI({ action: 'stfReveal', serial, pin });
+      if (r && r.status === 'success') return { secret: r.secret, pin };
+      if (!(r && r.status === 'success') && pinFail(r)) { toast('❌ PIN ভুল', 'error'); continue; }
+      toast('❌ ' + msg(r), 'error'); return null;
+    }
+    return null;
+  }
+  let secTimers = {};
+  async function stfShow(serial) {
+    const box = $('stf-sec-' + serial); if (!box) return;
+    if (box.innerHTML) { box.innerHTML = ''; clearTimeout(secTimers[serial]); return; }
+    const r = await revealData(serial); if (!r) return;
+    const box2 = $('stf-sec-' + serial); if (!box2) return;
+    const rows = Object.keys(SEC_LABEL).map(k => `<div><span>${SEC_LABEL[k]}</span><b>${esc(r.secret[k] || '—')}</b></div>`).join('');
+    box2.innerHTML = '<div class="stf-sec">' + rows + '<div style="font-size:11px;color:var(--text3);justify-content:flex-start">🔒 ৬০ সেকেন্ড পর নিজে থেকে লুকিয়ে যাবে · এই দেখা অডিটে লেখা হয়েছে</div></div>';
+    clearTimeout(secTimers[serial]); secTimers[serial] = setTimeout(() => { const b = $('stf-sec-' + serial); if (b) b.innerHTML = ''; }, 60000);
+  }
+  window.stfShow = stfShow;
+
+  // ───── আর্কাইভ / ফিরিয়ে আনা ─────
+  async function stfArch(serial) {
+    const o = S.items.find(x => x.serial === serial); if (!o) return; const on = !o.archived;
+    if (!confirm(on ? o.ref + ' — ' + o.name + '\n\nআর্কাইভ করবেন? (ফাইল মোছা হয় না; সিরিয়াল স্থায়ী থাকে; যেকোনো সময় ফিরিয়ে আনা যায়)' : o.ref + ' — ' + o.name + '\n\nআর্কাইভ থেকে ফিরিয়ে আনবেন?')) return;
+    for (let i = 0; i < 3; i++) {
+      const pin = await askPin((on ? 'আর্কাইভ' : 'ফিরিয়ে আনা') + ' নিশ্চিত করতে আপনার (Owner) PIN দিন'); if (!pin) return;
+      const r = await postToAPI({ action: 'stfArchive', serial, pin, archive: on });
+      if (r && r.status === 'success') { toast(on ? '🗄 আর্কাইভ হয়েছে' : '♻️ ফিরিয়ে আনা হয়েছে', 'success'); try { logAction((on ? 'কর্মী ফাইল আর্কাইভ: ' : 'কর্মী ফাইল পুনরুদ্ধার: ') + o.ref); } catch (e) {} await fetchList(); renderAll(); return; }
+      if (!(r && r.status === 'success') && pinFail(r)) { toast('❌ PIN ভুল', 'error'); continue; }
+      toast('❌ ' + msg(r), 'error'); return;
+    }
+  }
+
+  // ───── ইতিহাস / অডিট ─────
+  async function stfHist(serial) {
+    const ref = serial ? 'STF-' + (serial < 1000 ? ('000' + serial).slice(-3) : serial) : '';
+    const m = $('stf-hist-body'); m.innerHTML = '<div style="padding:18px;color:var(--text3)">⏳ লোড হচ্ছে…</div>'; $('stf-hist-title').textContent = '📜 ইতিহাস' + (ref ? ' — ' + ref : ' — সব ফাইল'); openModal('stf-hist');
+    const r = await postToAPI({ action: 'stfAudit', ref });
+    if (!r || r.status !== 'success') { m.innerHTML = '<div class="mp-note bad">❌ ' + esc(msg(r)) + '</div>'; return; }
+    const ig = r.integrity || {}; const items = r.items || [];
+    const bad = ig.ok === false;
+    const banner = bad ? `<div class="stf-ban bad">🚨 অডিট চেইন ভাঙা (লাইন ${esc(ig.brokenAt)}): ${esc(ig.why || '')} — কেউ শিটে হাত দিয়ে থাকতে পারে।</div>` : `<div class="mp-note ok">✅ অডিট চেইন অক্ষত (${esc(ig.rows || 0)} লাইন) — কোনো ছোঁয়া/মোছা ধরা পড়েনি।</div>`;
+    const fmt = t => esc(t);
+    m.innerHTML = banner + (items.length ? items.map(i => `<div class="ea-row"><div class="ea-ic">${({ CREATE: '🆕', EDIT: '✏️', STATUS: '🔄', DOC: '📎', SECRET: '🔐', REVEAL: '👁', ARCHIVE: '🗄', RESTORE: '♻️' })[i.act] || '•'}</div><div><div class="ea-t"><b>${esc(i.ref)}</b> · ${esc(i.act)} — ${esc(i.field)}${i.oldV || i.newV ? ': ' + (i.oldV ? esc(i.oldV) + ' → ' : '') + esc(i.newV) : ''}</div><div class="ea-m">${fmt(i.time)} · ${esc(i.by)}</div></div></div>`).join('') : '<div class="mp-note">কোনো রেকর্ড নেই।</div>');
+  }
+  window.stfHistAll = function () { stfHist(0); };
+
+  // ───── CSV (গোপন তথ্য ছাড়া) ─────
+  window.stfCsv = function () {
+    const f = visible(); if (!f.length) { toast('এক্সপোর্ট করার মতো ফাইল নেই', 'error'); return; }
+    const H = ['Serial', 'Name', 'Designation', 'Department', 'Phone', 'WhatsApp', 'Email', 'Emergency', 'Present Address', 'Permanent Address', 'Join Date', 'Type', 'Status', 'Status Date', 'Status Reason', 'Agreement Expiry', 'Login', 'Tags', 'Photo', 'CV', 'NID Copy', 'Agreement', 'Certificate', 'Other Docs', 'Archived', 'Notes'];
+    const q = v => { let s = String(v == null ? '' : v); if (/^[=+\-@]/.test(s) && !/^\+?[\d\s\-()]{6,20}$/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
+    const rows = f.map(o => [o.ref, o.name, o.designation, o.department, o.phone, o.wa, o.email, o.emergency, o.presentAddr, o.permAddr, o.joinDate, TYPE[o.type] || o.type, (STATUS[o.status] || [o.status])[0], o.statusDate, o.statusReason, o.agreeExpiry, o.loginId, o.tags, o.docs.photo, o.docs.cv, o.docs.nid, o.docs.agreement, o.docs.cert, (o.docs.others || []).map(x => x.t + ': ' + x.u).join(' | '), o.archived ? 'Yes' : '', o.notes]);
+    const csv = '﻿' + [H].concat(rows).map(r => r.map(q).join(',')).join('\r\n');
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+    a.download = 'staff-files-' + (S.today || new Date().toISOString().slice(0, 10)) + '.csv'; document.body.appendChild(a); a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+    toast('⬇ CSV নামানো হয়েছে (গোপন তথ্য ছাড়া)', 'success');
+  };
+
+  // ───── ফর্ম ─────
+  const F = id => $('stf-f-' + id);
+  const fv = id => (F(id) ? F(id).value : '');
+  function slotHtml() {
+    return (S.docSlots || []).map(s => `<div class="form-group"><label class="form-label">${esc(s[1])}${(S.docReq || []).indexOf(s[0]) > -1 ? ' *' : ''}</label><input class="form-input" id="stf-f-doc-${s[0]}" maxlength="300" placeholder="https://… (Google Drive / Photos লিংক)"></div>`).join('');
+  }
+  function othersHtml() {
+    const o = S.form.others;
+    return o.map((x, i) => `<div class="stf-oth"><input class="form-input" data-oi="${i}" data-k="t" maxlength="40" placeholder="নাম (যেমন: ট্রেড লাইসেন্স)" value="${esc(x.t)}"><input class="form-input" data-oi="${i}" data-k="u" maxlength="300" placeholder="https://…" value="${esc(x.u)}"><button class="btn" type="button" data-orm="${i}">✕</button></div>`).join('')
+      + (o.length < 8 ? '<button class="btn" type="button" id="stf-oadd">➕ আরও ডকুমেন্ট লিংক</button>' : '<div style="font-size:11px;color:var(--text3)">সর্বোচ্চ ৮টি</div>');
+  }
+  function syncOthers() { document.querySelectorAll('#stf-f-others [data-oi]').forEach(inp => { const i = Number(inp.dataset.oi); if (S.form.others[i]) S.form.others[i][inp.dataset.k] = inp.value; }); }
+  function paintOthers() { const el = $('stf-f-others'); if (el) el.innerHTML = othersHtml(); }
+  function buildForm() {
+    $('stf-fm').innerHTML = `<div class="stf-fm">
+      <h4>👤 মূল তথ্য</h4>
+      <div class="stf-g2"><div class="form-group"><label class="form-label">নাম *</label><input class="form-input" id="stf-f-name" maxlength="60"></div>
+        <div class="form-group"><label class="form-label">পদ *</label><input class="form-input" id="stf-f-designation" maxlength="60" placeholder="ম্যানেজার / অ্যাকাউন্ট্যান্ট…"></div>
+        <div class="form-group"><label class="form-label">বিভাগ</label><input class="form-input" id="stf-f-department" maxlength="60" placeholder="অ্যাকাউন্টস / অপারেশন…"></div>
+        <div class="form-group"><label class="form-label">ধরন</label><select class="form-select" id="stf-f-type"><option value="full">ফুল-টাইম</option><option value="part">পার্ট-টাইম</option><option value="contract">চুক্তিভিত্তিক</option></select></div>
+        <div class="form-group"><label class="form-label">যোগদান তারিখ</label><input class="form-input" type="date" id="stf-f-joinDate"></div>
+        <div class="form-group"><label class="form-label">অবস্থা</label><select class="form-select" id="stf-f-status"><option value="active">🟢 সক্রিয়</option><option value="leave">🟡 ছুটিতে</option><option value="left">⚪ ছেড়ে গেছে</option></select></div></div>
+      <div class="stf-g2" id="stf-f-statbox" style="display:none;margin-top:10px"><div class="form-group"><label class="form-label">তারিখ</label><input class="form-input" type="date" id="stf-f-statusDate"></div><div class="form-group"><label class="form-label">কারণ *</label><input class="form-input" id="stf-f-statusReason" maxlength="150"></div></div>
+      <h4>📞 যোগাযোগ ও ঠিকানা</h4>
+      <div class="stf-g2"><div class="form-group"><label class="form-label">ফোন</label><input class="form-input" id="stf-f-phone" inputmode="tel" maxlength="20" placeholder="01XXXXXXXXX"></div>
+        <div class="form-group"><label class="form-label">WhatsApp</label><input class="form-input" id="stf-f-wa" inputmode="tel" maxlength="20"></div>
+        <div class="form-group"><label class="form-label">ইমেইল</label><input class="form-input" id="stf-f-email" maxlength="80"></div>
+        <div class="form-group"><label class="form-label">জরুরি যোগাযোগ (নাম ও নম্বর)</label><input class="form-input" id="stf-f-emergency" maxlength="100"></div></div>
+      <div class="form-group" style="margin-top:10px"><label class="form-label">বর্তমান ঠিকানা</label><input class="form-input" id="stf-f-presentAddr" maxlength="200"></div>
+      <div class="form-group" style="margin-top:10px"><label class="form-label">স্থায়ী ঠিকানা</label><input class="form-input" id="stf-f-permAddr" maxlength="200"></div>
+      <h4>📎 ডকুমেন্ট লিংক <span style="font-weight:400;color:var(--text3)">(ফাইল আপলোড হয় না — Drive/Photos-এ রেখে লিংক বসান; * = জরুরি)</span></h4>
+      <div class="stf-g2">${slotHtml()}</div>
+      <div class="form-group" style="margin-top:10px"><label class="form-label">অন্যান্য ডকুমেন্ট</label><div id="stf-f-others"></div></div>
+      <div class="form-group" style="margin-top:10px"><label class="form-label">এগ্রিমেন্টের মেয়াদ শেষ <span style="font-weight:400;color:var(--text3);text-transform:none">(ঐচ্ছিক — ৩০ দিন আগে সতর্কতা)</span></label><input class="form-input" type="date" id="stf-f-agreeExpiry"></div>
+      <h4>🔑 লগইন অ্যাকাউন্ট <span style="font-weight:400;color:var(--text3)">(ঐচ্ছিক)</span></h4>
+      <div class="form-group"><select class="form-select" id="stf-f-loginId"></select><div style="font-size:11px;color:var(--text3)">ফাইলটি কোন কর্মী-লগইনের সাথে মিলবে। ছেড়ে গেলে সক্রিয় লগইন থাকলে সতর্কতা দেখাবে।</div></div>
+      <h4>🔐 গোপন তথ্য <span style="font-weight:400;color:var(--text3)">(PIN দিয়ে দেখা/বদলানো; প্রতিটি দেখা অডিটে লেখা হয়)</span></h4>
+      <div id="stf-f-seclock" class="stf-lockbox"></div>
+      <div id="stf-f-secbox" style="display:none"><div class="stf-g2">
+        <div class="form-group"><label class="form-label">NID নম্বর</label><input class="form-input" id="stf-f-s-nid" maxlength="60" autocomplete="off"></div>
+        <div class="form-group"><label class="form-label">জন্মতারিখ</label><input class="form-input" type="date" id="stf-f-s-dob"></div>
+        <div class="form-group"><label class="form-label">বেতন (৳, শুধু সংখ্যা)</label><input class="form-input" id="stf-f-s-salary" inputmode="decimal" maxlength="12" autocomplete="off"></div>
+        <div class="form-group"><label class="form-label">পেমেন্ট মাধ্যম</label><select class="form-select" id="stf-f-s-payMethod"><option value="">— বাছুন —</option><option>bKash</option><option>Nagad</option><option>Rocket</option><option>Bank</option><option>Cash</option></select></div>
+        <div class="form-group"><label class="form-label">অ্যাকাউন্ট/নম্বর</label><input class="form-input" id="stf-f-s-payAcct" maxlength="60" autocomplete="off"></div>
+        <div class="form-group"><label class="form-label">জামিনদার (নাম/ফোন/ঠিকানা)</label><input class="form-input" id="stf-f-s-guarantor" maxlength="150" autocomplete="off"></div></div></div>
+      <h4>🏷 ট্যাগ ও নোট</h4>
+      <div class="form-group"><label class="form-label">ট্যাগ <span style="font-weight:400;color:var(--text3);text-transform:none">(কমা দিয়ে, সর্বোচ্চ ৮টি)</span></label><input class="form-input" id="stf-f-tags" maxlength="160"></div>
+      <div class="form-group" style="margin-top:10px"><label class="form-label">নোট</label><input class="form-input" id="stf-f-notes" maxlength="300"></div>
+    </div>`;
+    $('stf-fm').onchange = e => { if (e.target.id === 'stf-f-status') statusUi(); };
+    $('stf-fm').onclick = e => {
+      if (e.target.id === 'stf-oadd') { syncOthers(); S.form.others.push({ t: '', u: '' }); paintOthers(); }
+      const rm = e.target.closest && e.target.closest('[data-orm]'); if (rm) { syncOthers(); S.form.others.splice(Number(rm.dataset.orm), 1); paintOthers(); }
+      if (e.target.id === 'stf-unlock') unlockSecrets();
+    };
+  }
+  function statusUi() { const v = fv('status'); $('stf-f-statbox').style.display = v === 'active' ? 'none' : ''; if (v !== 'active' && !fv('statusDate')) F('statusDate').value = S.today || ''; }
+  function lockUi() {
+    const fm = S.form, add = fm.serial == null;
+    $('stf-f-secbox').style.display = (add || !fm.locked) ? '' : 'none';
+    $('stf-f-seclock').style.display = (add || !fm.locked) ? 'none' : '';
+    if (!add && fm.locked) $('stf-f-seclock').innerHTML = '🔒 গোপন তথ্য লুকানো আছে। দেখতে/বদলাতে <button type="button" class="btn" id="stf-unlock" style="padding:4px 10px;font-size:12px">👁 PIN দিয়ে খুলুন</button>';
+    if (add) { const hint = $('stf-f-secbox').querySelector('.stf-add-hint'); if (!hint) $('stf-f-secbox').insertAdjacentHTML('afterbegin', '<div class="stf-add-hint" style="font-size:11.5px;color:var(--text3);margin-bottom:8px">এগুলো ফাঁকা রাখা যায়। কিছু লিখলে সেভ করার সময় আপনার PIN চাইবে।</div>'); }
+  }
+  async function unlockSecrets() {
+    const r = await revealData(S.form.serial); if (!r) return;
+    const fm = S.form; fm.secret = r.secret; fm.pin = r.pin; fm.locked = false;
+    Object.keys(SEC_LABEL).forEach(k => { const el = F('s-' + k); if (el) el.value = r.secret[k] || ''; });
+    lockUi();
+  }
+  function fillAccounts(curId) {
+    const sel = F('loginId'); const opts = ['<option value="">— কোনোটির সাথে যুক্ত নয় —</option>'];
+    S.accounts.forEach(a => { const used = a.linked && a.id !== curId; opts.push(`<option value="${esc(a.id)}"${used ? ' disabled' : ''}>@${esc(a.username)} — ${esc(a.name)} (${esc(a.role)})${a.status !== 'Active' ? ' [বন্ধ]' : ''}${used ? ' · ' + esc(a.linked) + '-এ যুক্ত' : ''}</option>`); });
+    if (curId && !S.accounts.some(a => a.id === curId)) opts.push(`<option value="${esc(curId)}">${esc(curId)} (অ্যাকাউন্ট আর নেই)</option>`);
+    sel.innerHTML = opts.join(''); sel.value = curId || '';
+  }
+  function openForm(o) {
+    if (!isOwner()) return;
+    const add = !o; S.form = { serial: add ? null : o.serial, secret: null, pin: '', cid: add ? ('stf' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8)) : '', locked: !add, others: add ? [] : (o.docs.others || []).map(x => ({ t: x.t, u: x.u })) };
+    buildForm(); paintOthers();
+    $('stf-form-title').textContent = add ? '➕ নতুন কর্মী ফাইল — ' + (S.nextRef || '') : '✏️ ' + o.ref + ' — ' + o.name;
+    $('stf-form-err').textContent = '';
+    const set = (k, v) => { if (F(k)) F(k).value = v == null ? '' : v; };
+    if (add) { set('type', 'full'); set('status', 'active'); }
+    else {
+      ['name', 'designation', 'department', 'phone', 'wa', 'email', 'emergency', 'presentAddr', 'permAddr', 'joinDate', 'type', 'status', 'statusDate', 'statusReason', 'tags', 'notes', 'agreeExpiry'].forEach(k => set(k, o[k]));
+      (S.docSlots || []).forEach(s => set('doc-' + s[0], o.docs[s[0]]));
+    }
+    fillAccounts(add ? '' : o.loginId); statusUi(); lockUi(); openModal('stf-form');
+    setTimeout(() => { const n = F('name'); if (n && add) n.focus(); }, 60);
+  }
+  window.stfNew = function () { openForm(null); };
+  function stfEdit(serial) { const o = S.items.find(x => x.serial === serial); if (o) openForm(o); }
+  window.stfCloseForm = function () { S.form.pin = ''; S.form.secret = null; closeModal('stf-form'); };
+
+  window.stfSave = async function () {
+    if (S.busy) return; const fm = S.form, add = fm.serial == null, err = $('stf-form-err'); err.textContent = '';
+    syncOthers();
+    const profile = { name: fv('name'), designation: fv('designation'), department: fv('department'), type: fv('type'), joinDate: fv('joinDate'), status: fv('status'), statusDate: fv('statusDate'), statusReason: fv('statusReason'),
+      phone: fv('phone'), wa: fv('wa'), email: fv('email'), emergency: fv('emergency'), presentAddr: fv('presentAddr'), permAddr: fv('permAddr'), agreeExpiry: fv('agreeExpiry'), loginId: fv('loginId'), tags: fv('tags'), notes: fv('notes') };
+    if (profile.name.trim().length < 2) { err.textContent = '❌ নাম লিখুন'; return; }
+    if (profile.designation.trim().length < 2) { err.textContent = '❌ পদ লিখুন'; return; }
+    if (profile.status !== 'active' && profile.statusReason.trim().length < 3) { err.textContent = '❌ ছুটি/ছেড়ে যাওয়ার কারণ লিখুন'; return; }
+    const docs = { others: fm.others.map(x => ({ t: (x.t || '').trim(), u: (x.u || '').trim() })).filter(x => x.t || x.u) };
+    (S.docSlots || []).forEach(s => { docs[s[0]] = fv('doc-' + s[0]).trim(); });
+    for (const k in docs) { if (k === 'others') continue; if (docs[k] && !/^https?:\/\/\S{4,}$/i.test(docs[k])) { err.textContent = '❌ লিংক ঠিক নয় (https:// দিয়ে শুরু হতে হবে): ' + k; return; } }
+    // গোপন তথ্য: নতুন ফাইলে যা লেখা আছে; এডিটে শুধু খোলা থাকলে
+    let secret = null, pin = '';
+    if (add || !fm.locked) {
+      secret = {}; Object.keys(SEC_LABEL).forEach(k => { secret[k] = (fv('s-' + k) || '').trim(); });
+      if (add && !Object.keys(secret).some(k => secret[k])) secret = null;
+    }
+    if (secret && add) { pin = await askPin('গোপন তথ্য সেভ করতে আপনার (Owner) PIN দিন'); if (!pin) return; }
+    else if (secret) pin = fm.pin;
+    const body = { action: 'stfSave', profile, docs };
+    if (add) { body.cid = fm.cid; } else body.serial = fm.serial;
+    if (secret) { body.secret = secret; body.pin = pin; }
+    S.busy = true; const btn = $('stf-save-btn'); btn.disabled = true; err.textContent = '⏳ সংরক্ষণ হচ্ছে…';
+    let r; try { r = await postToAPI(body); } finally { S.busy = false; btn.disabled = false; }
+    if (!(r && r.status === 'success') && secret && pinFail(r)) {
+      const p2 = await askPin('PIN ভুল/প্রয়োজন — আবার আপনার (Owner) PIN দিন');
+      if (p2) { body.pin = p2; S.busy = true; btn.disabled = true; try { r = await postToAPI(body); } finally { S.busy = false; btn.disabled = false; } if (r && r.status === 'success') fm.pin = p2; }
+    }
+    if (!r || r.status !== 'success') { err.textContent = '❌ ' + msg(r); return; }
+    err.textContent = ''; stfCloseForm();
+    try { logAction((r.added ? 'কর্মী ফাইল খোলা: ' : 'কর্মী ফাইল এডিট: ') + r.ref); } catch (e) {}
+    toast(r.added ? '✅ ' + r.ref + ' খোলা হয়েছে' + (r.duplicate ? ' (আগেই হয়েছিল)' : '') : '✅ ' + r.ref + ' সংরক্ষিত', 'success');
+    if (r.warn) setTimeout(() => alert('⚠️ ' + r.warn), 200);
+    await fetchList(); renderAll();
+  };
+
+  // ফর্ম বন্ধ হলে (ওভারলে-ক্লিক সহ) গোপন তথ্য DOM/মেমরি থেকে মুছে ফেলা
+  try {
+    const mo = $('modal-stf-form');
+    if (mo) new MutationObserver(() => { if (!mo.classList.contains('open')) { S.form.pin = ''; S.form.secret = null; const fm = $('stf-fm'); if (fm) fm.innerHTML = ''; } }).observe(mo, { attributes: true, attributeFilter: ['class'] });
+  } catch (e) {}
+
+  // ───── ESC ─────
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') { const m = $('modal-stf-form'); if (m && m.classList.contains('open') && !document.querySelector('[style*="z-index:100000"]')) stfCloseForm(); } });
+})();
+</script>
+<script>
 /* ✅ ধাপ ৩: অর্ডার অনুমোদন কিউ ও 📜 কর্মী কার্যক্রম (Owner) */
 (function () {
   const $ = id => document.getElementById(id);
@@ -34028,14 +34447,14 @@ ${D.dist.length ? `<h2>📍 জেলা অনুযায়ী</h2>${tb(['জ
   function hello() { const h = $('mp-hello'); if (h && MP.me) h.textContent = MP.me.name + ' (' + MP.me.ref + ') — আপনার অর্ডার ও কাস্টমার। নতুন অর্ডার "অপেক্ষায়" থাকে; মালিক/ম্যানেজার কনফার্ম করলে এগোয়।'; }
   window.mpOpenPage = async function () {
     MP.err = ''; const el = $('mp-' + MP.tab); if (el && !el.innerHTML) el.innerHTML = '<div style="padding:24px;color:var(--text3);">⏳ লোড হচ্ছে…</div>';
-    await Promise.all([load('orders', true), load('products', true)]); hello(); mpTab(MP.tab);
+    await Promise.all([load('orders', true), load('products', true)]); hello(); mpTab(MP.tab, true);
   };
-  window.mpTab = async function (t) {
+  window.mpTab = async function (t, noOpen) {
     MP.tab = t; document.querySelectorAll('#mp-tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
     ['orders', 'new', 'cust'].forEach(x => { const e = $('mp-' + x); if (e) e.style.display = x === t ? '' : 'none'; });
     if (t === 'orders') { await load('orders'); hello(); renderOrders(); }
     else if (t === 'cust') { const e = $('mp-cust'); if (!MP.customers) e.innerHTML = '<div style="padding:24px;color:var(--text3);">⏳ লোড হচ্ছে…</div>'; await load('cust'); hello(); renderCust(); }
-    else { await load('products'); renderNew(); }
+    else { await load('products'); renderNew(); if (!MP.err && !noOpen) smOpen(); }
   };
   function errBox(id) { const e = $(id); if (e && MP.err) { e.innerHTML = '<div class="mp-note bad">❌ ' + esc(MP.err) + '</div><button class="btn" onclick="mpOpenPage()">🔄 আবার চেষ্টা</button>'; return true; } return false; }
   /* ── অর্ডার তালিকা ── */
@@ -34069,106 +34488,137 @@ ${D.dist.length ? `<h2>📍 জেলা অনুযায়ী</h2>${tb(['জ
   const custCard = c => `<div class="mp-card"><div class="mp-row"><div><div class="mp-name">${esc(c.customer)}</div><div class="mp-sub"><a href="tel:${esc(c.phone)}" style="color:var(--gold)">${esc(c.phone)}</a>${c.district ? ' · ' + esc(c.district) : ''}</div></div><button class="btn" onclick="mpReorder('${esc(c.phone)}','${esc(c.customer).replace(/'/g, '')}')">➕ অর্ডার</button></div>
       <div class="mp-row" style="margin-top:6px;"><span class="mp-sub">অর্ডার ${c.orders} · মোট ${tk(c.total)}</span><span class="mp-sub">${c.due > 0 ? 'বাকি ' + tk(c.due) : ''}${c.last ? ' · শেষ ' + esc(c.last) : ''}</span></div></div>`;
   window.mpCSearch = function (v) { MP.cq = v; const l = $('mp-clist'); if (!l) return; const q = v.toLowerCase(); const f = (MP.customers || []).filter(c => !q || (c.customer + ' ' + c.phone).toLowerCase().includes(q)); l.innerHTML = f.length ? f.map(custCard).join('') : '<div class="mp-note">কিছু মেলেনি</div>'; };
-  window.mpReorder = async function (phone, name) { await mpTab('new'); const p = $('mp-phone'); if (p) { p.value = phone; $('mp-cname').value = name || ''; mpPhoneChanged(); } };
-  /* ── নতুন অর্ডার ── */
-  function prodOpts(sel) { return '<option value="">— প্রোডাক্ট বাছুন —</option>' + (MP.products || []).map(p => `<option value="${esc(p.name)}" ${p.name === sel ? 'selected' : ''}>${esc(p.name)} — ${tk(p.sell)} (স্টক ${p.stock})</option>`).join(''); }
+  window.mpReorder = async function (phone, name) { await mpTab('new'); const p = $('order-phone'); if (p && SMM.on) { p.value = phone; const n = $('order-customer'); if (n) n.value = name || ''; p.dispatchEvent(new Event('input', { bubbles: true })); } };
+  /* ── নতুন অর্ডার: Sales & Orders-এর "New Order Entry" উইন্ডোই (সেলসম্যান-মোডে) — AI Smart Paste সহ ── */
+  const SMM = { on: false, hid: [], payHTML: '', timer: null };
+  const SM_PAYS = ['COD', 'Cash', 'bKash', 'Nagad', 'Bank Transfer'];
+  const SM_HIDE_IDS = ['order-status', 'order-tracking', 'order-salesman', 'cod-charge-group', 'order-pay-break'];
+  const smNames = () => (MP.products || []).map(p => p.name).sort((x, y) => x.localeCompare(y));
+  const smProd = n => (MP.products || []).find(p => p.name === n);
+  function smCss() {
+    if ($('sm-css')) return; const st = document.createElement('style'); st.id = 'sm-css';
+    st.textContent = '#modal-add-order.sm-mode .sm-hide{display:none!important}#modal-add-order .sm-note{font-size:12px;margin:6px 0;padding:7px 10px;border-radius:8px;background:var(--bg3);color:var(--text2)}#modal-add-order .sm-note.bad{color:var(--red);border:1px solid var(--red)}#modal-add-order .sm-note.ok{color:var(--green)}#modal-add-order .sm-warn{font-size:11.5px;color:var(--gold);margin:-2px 0 8px}@media(max-width:600px){#modal-add-order.sm-mode .order-item-row{grid-template-columns:1fr 1fr 1fr auto!important}#modal-add-order.sm-mode .order-item-row>select{grid-column:1/-1}}';
+    document.head.appendChild(st);
+  }
+  function smEnter() {
+    const m = $('modal-add-order'); if (!m) return; smCss(); SMM.on = true; m.classList.add('sm-mode'); SMM.hid = [];
+    SM_HIDE_IDS.forEach(id => { const e = $(id), g = e && (e.classList.contains('form-group') ? e : e.closest('.form-group')); if (g) { g.classList.add('sm-hide'); SMM.hid.push(g); } });
+    const kit = m.querySelector('button[onclick^="inv3KitPick"]'); if (kit) { kit.classList.add('sm-hide'); SMM.hid.push(kit); }
+    const pay = $('order-payment'); if (pay) { SMM.payHTML = pay.innerHTML; pay.innerHTML = SM_PAYS.map(x => '<option>' + x + '</option>').join(''); }
+    const ph = $('order-phone'); if (ph) { if (!$('sm-ph-st')) { const d = document.createElement('div'); d.id = 'sm-ph-st'; ph.parentNode.appendChild(d); } ph.removeEventListener('input', smPhoneInput); ph.addEventListener('input', smPhoneInput); }
+    const body = m.querySelector('.modal-body');
+    if (body && !$('sm-err')) body.insertAdjacentHTML('afterbegin', '<div id="sm-err" class="sm-note bad" style="display:none"></div><div id="sm-info" class="sm-note">জমা দিলে অর্ডার "অপেক্ষায়" থাকবে; মালিক/ম্যানেজার কনফার্ম না করা পর্যন্ত এগোবে না। কাস্টমার প্রথম অর্ডারকারী সেলসম্যানের নামে থাকে।</div>');
+    const sv = m.querySelector('.modal-footer .btn.primary'); if (sv) sv.textContent = '✅ অর্ডার জমা দিন';
+  }
+  function smLeave() {
+    if (!SMM.on) return; SMM.on = false; clearTimeout(SMM.timer);
+    const m = $('modal-add-order'); if (m) m.classList.remove('sm-mode');
+    SMM.hid.forEach(g => g.classList.remove('sm-hide')); SMM.hid = [];
+    const pay = $('order-payment'); if (pay && SMM.payHTML) pay.innerHTML = SMM.payHTML; SMM.payHTML = '';
+    const ph = $('order-phone'); if (ph) ph.removeEventListener('input', smPhoneInput);
+    ['sm-ph-st', 'sm-err', 'sm-info'].forEach(id => { const e = $(id); if (e && e.parentNode) e.parentNode.removeChild(e); });
+    if (m) { const sv = m.querySelector('.modal-footer .btn.primary'); if (sv) sv.textContent = '✅ Save Order'; }
+    MP.chk = { state: '', phone: '' };
+  }
+  function smDecorate() {
+    const box = $('order-items-list'); if (!box) return;
+    box.querySelectorAll('.sm-warn').forEach(e => e.remove());
+    (window._orderItems || []).forEach((it, i) => {
+      const row = box.querySelector('.order-item-row[data-idx="' + i + '"]'), p = smProd(it.product); if (!row || !p) return;
+      let h = ''; if (Number(it.price) < p.sell) h += '⚠️ ডিফল্ট দাম ' + tk(p.sell) + ' — এর কম দিলে মালিকের অনুমোদন লাগবে. ';
+      if (p.stock <= 0) h += 'স্টকে নেই (তবু অর্ডার জমা যাবে, মালিক দেখবেন)।';
+      if (h) row.insertAdjacentHTML('afterend', '<div class="sm-warn">' + h + '</div>');
+    });
+  }
+  /* সেলসম্যান-মোডে বিদ্যমান ফাংশনগুলো ঘুরিয়ে দেওয়া (অন্য সব ব্যবহারকারীর জন্য আগের মতোই) */
+  const _pod = window.populateOrderProductDropdown;
+  window.populateOrderProductDropdown = function () { if (SMM.on) { window._orderProductNames = smNames(); if (Array.isArray(window._orderItems)) _renderOrderItems(); return; } return _pod.apply(this, arguments); };
+  const _opo = window._orderProductOptionsHTML;
+  window._orderProductOptionsHTML = function (sel) {
+    if (!SMM.on) return _opo.apply(this, arguments);
+    return '<option value="">Select Product</option>' + (window._orderProductNames || []).map(n => { const p = smProd(n); return '<option value="' + esc(n) + '"' + (n === sel ? ' selected' : '') + '>' + esc(n) + (p ? ' — ' + tk(p.sell) + ' (স্টক ' + p.stock + ')' : '') + '</option>'; }).join('');
+  };
+  const _roi = window._renderOrderItems;
+  window._renderOrderItems = function () { const r = _roi.apply(this, arguments); if (SMM.on) smDecorate(); return r; };
+  const _uoi = window._updateOrderItem;
+  window._updateOrderItem = function (idx, field, value) {
+    const r = _uoi.apply(this, arguments);
+    if (SMM.on && field === 'product') { const it = (window._orderItems || [])[idx], p = smProd(value); if (it && p) it.price = p.sell; _renderOrderItems(); }
+    return r;
+  };
+  const _uol = window._updateOrderItemLive;
+  window._updateOrderItemLive = function () { const r = _uol.apply(this, arguments); if (SMM.on) smDecorate(); return r; };
+  const _rom = window.resetOrderModal;
+  window.resetOrderModal = function () { try { smLeave(); } catch (e) {} return _rom.apply(this, arguments); };
+  const _cm = window.closeModal;
+  window.closeModal = function (id) { if (id === 'add-order') { try { smLeave(); } catch (e) {} } return _cm.apply(this, arguments); };
+  const _om = window.openModal;
+  window.openModal = function (id) { if (id === 'add-order') { try { smLeave(); } catch (e) {} } return _om.apply(this, arguments); };
+  const _so = window.submitOrder;
+  window.submitOrder = function () { if (SMM.on) return smSubmit(); return _so.apply(this, arguments); };
+  const _pta = window.postToAPI;
+  window.postToAPI = function (payload) {
+    if (SMM.on && payload && payload.action === 'aiParseOrder') { const a = Array.prototype.slice.call(arguments); a[0] = Object.assign({}, payload, { action: 'myAiParse' }); return _pta.apply(this, a); }
+    return _pta.apply(this, arguments);
+  };
+  window.smOpen = function () {
+    const m = $('modal-add-order'); if (!m || !MP.products) return;
+    resetOrderModal(); smEnter();
+    if (!MP.cid) MP.cid = newCid();
+    window._orderProductNames = smNames(); window._orderItems = [{ product: '', qty: 1, price: 0 }];
+    const dl = $('order-delivery'); if (dl) dl.value = 150; const pay = $('order-payment'); if (pay) pay.value = 'COD';
+    m.classList.add('open'); _renderOrderItems(); try { calcDue(); } catch (e) {}
+  };
   function renderNew() {
     const box = $('mp-new'); if (!box) return; if (errBox('mp-new')) return;
-    if (!MP.cid) MP.cid = newCid(); if (!MP.lines.length) MP.lines = [{ product: '', qty: 1, price: '' }];
-    const keep = id => { const e = $(id); return e ? e.value : ''; };
-    const v = { phone: keep('mp-phone'), name: keep('mp-cname'), div: keep('mp-div'), dist: keep('mp-dist'), than: keep('mp-than'), addr: keep('mp-addr'), del: keep('mp-del') || '', paid: keep('mp-paid') || '', pay: keep('mp-pay') || 'COD', notes: keep('mp-notes') };
-    box.innerHTML = `<div class="mp-card">
-      <div class="form-group"><label class="form-label">📞 কাস্টমারের ফোন *</label><input class="form-input" id="mp-phone" type="tel" inputmode="numeric" maxlength="14" placeholder="01XXXXXXXXX" value="${esc(v.phone)}" oninput="mpPhoneChanged()"><div id="mp-ph-st"></div></div>
-      <div class="form-group"><label class="form-label">👤 কাস্টমারের নাম *</label><input class="form-input" id="mp-cname" maxlength="80" value="${esc(v.name)}"></div>
-      <div class="mp-two"><div class="form-group"><label class="form-label">বিভাগ</label><select class="form-select" id="mp-div" onchange="mpDivChanged()"></select></div>
-      <div class="form-group"><label class="form-label">জেলা</label><select class="form-select" id="mp-dist" onchange="mpDistChanged()"></select></div></div>
-      <div class="form-group"><label class="form-label">থানা/উপজেলা</label><select class="form-select" id="mp-than"></select></div>
-      <div class="form-group"><label class="form-label">🏠 পূর্ণ ঠিকানা *</label><textarea class="form-input" id="mp-addr" rows="2" maxlength="300" placeholder="বাড়ি/রোড/এলাকা">${esc(v.addr)}</textarea></div></div>
-      <div class="mp-card"><div style="font-weight:700;margin-bottom:8px;">🛒 প্রোডাক্ট</div><div id="mp-lines"></div><button type="button" class="btn" onclick="mpAddLine()">➕ আরেকটি প্রোডাক্ট</button></div>
-      <div class="mp-card"><div class="mp-two"><div class="form-group"><label class="form-label">🚚 ডেলিভারি চার্জ (৳)</label><input class="form-input" id="mp-del" type="number" inputmode="decimal" min="0" value="${esc(v.del)}" placeholder="0" oninput="mpTotals()"></div>
-      <div class="form-group"><label class="form-label">💵 অগ্রিম পেয়েছেন (৳)</label><input class="form-input" id="mp-paid" type="number" inputmode="decimal" min="0" value="${esc(v.paid)}" placeholder="0" oninput="mpTotals()"></div></div>
-      <div class="form-group"><label class="form-label">পেমেন্ট</label><select class="form-select" id="mp-pay">${['COD', 'Cash', 'bKash', 'Nagad', 'Bank Transfer'].map(x => `<option ${x === v.pay ? 'selected' : ''}>${x}</option>`).join('')}</select></div>
-      <div class="form-group"><label class="form-label">📝 নোট (ঐচ্ছিক)</label><input class="form-input" id="mp-notes" maxlength="400" value="${esc(v.notes)}"></div>
-      <div id="mp-tots"></div><div id="mp-err" class="mp-note bad" style="display:none"></div>
-      <button type="button" class="btn btn-gold" id="mp-submit" style="width:100%;padding:12px;font-size:15px;" onclick="mpSubmit()">✅ অর্ডার জমা দিন</button>
-      <div class="mp-sub" style="margin-top:8px;">জমা দিলে অর্ডার "অপেক্ষায়" থাকবে; মালিক/ম্যানেজার কনফার্ম না করা পর্যন্ত এগোবে না।</div></div>`;
-    fillLoc(v); renderLines(); mpTotals(); if (v.phone) mpPhoneChanged(true);
+    box.innerHTML = `<div class="mp-card" style="text-align:center;padding:26px 16px;"><div style="font-size:34px;">🛒</div><div class="mp-name" style="margin:6px 0;">নতুন অর্ডার</div>
+      <div class="mp-sub" style="margin-bottom:14px;">অর্ডার ফর্ম আলাদা উইন্ডোতে খোলে — AI Smart Paste (লেখা/ভয়েস/ছবি) সহ। জমা দিলে অর্ডার "অপেক্ষায়" থাকবে; মালিক/ম্যানেজার কনফার্ম না করা পর্যন্ত এগোবে না।</div>
+      <button type="button" class="btn btn-gold" id="mp-open-form" style="padding:12px 22px;font-size:15px;" onclick="smOpen()">➕ নতুন অর্ডার ফর্ম খুলুন</button></div>`;
   }
-  function fillLoc(v) {
-    const go = () => {
-      const ds = $('mp-div'); if (!ds) return;
-      ds.innerHTML = '<option value="">— বাছুন —</option>' + Object.keys(BD_LOCATIONS || {}).map(d => `<option ${d === v.div ? 'selected' : ''}>${esc(d)}</option>`).join('');
-      fillDist(v.div, v.dist, v.than);
-    };
-    try { onBDLocReady(go); } catch (e) { go(); }
+  function smFail(m0) {
+    const e = $('sm-err'); if (e) { e.style.display = ''; e.textContent = '❌ ' + m0; try { e.scrollIntoView({ block: 'center' }); } catch (x) {} }
+    try { showToast('❌ ' + m0, 'error'); } catch (x) {}
   }
-  function fillDist(div, dist, than) {
-    const dd = $('mp-dist'); if (!dd) return; const L = (BD_LOCATIONS || {})[div] || {};
-    dd.innerHTML = '<option value="">— বাছুন —</option>' + Object.keys(L).map(d => `<option ${d === dist ? 'selected' : ''}>${esc(d)}</option>`).join('');
-    fillThana(div, dist, than);
+  async function smPhoneCheck() {
+    const el = $('order-phone'), st = $('sm-ph-st'); if (!el || !st || !SMM.on) return; const d = el.value.replace(/[^\d]/g, '');
+    const r = await postToAPI({ action: 'myCustomerCheck', phone: el.value }); if ($('order-phone') !== el || !SMM.on || el.value.replace(/[^\d]/g, '') !== d) return;
+    if (!r || r.status !== 'success') { st.innerHTML = '<div class="sm-note bad">❌ ' + esc(msg(r)) + '</div>'; return; }
+    MP.chk = { state: r.state, phone: d };
+    st.innerHTML = '<div class="sm-note ' + (r.state === 'BLOCKED' ? 'bad' : 'ok') + '">' + (r.state === 'BLOCKED' ? '🚫' : r.state === 'MINE' ? '✅' : '🆕') + ' ' + esc(r.message) + '</div>';
+    if (r.state === 'MINE' && r.prefill) { const n = $('order-customer'), a = $('order-address'); if (n && !n.value) n.value = r.prefill.customer || ''; if (a && !a.value) a.value = r.prefill.address || ''; }
   }
-  function fillThana(div, dist, than) {
-    const tt = $('mp-than'); if (!tt) return; const L = ((BD_LOCATIONS || {})[div] || {})[dist] || [];
-    tt.innerHTML = '<option value="">— বাছুন —</option>' + L.map(t => `<option ${t === than ? 'selected' : ''}>${esc(t)}</option>`).join('');
+  function smPhoneInput() {
+    const el = $('order-phone'), st = $('sm-ph-st'); if (!el || !st) return; const d = el.value.replace(/[^\d]/g, '');
+    MP.chk = { state: '', phone: '' }; st.innerHTML = ''; clearTimeout(SMM.timer);
+    if (d.length >= 11) SMM.timer = setTimeout(smPhoneCheck, 350);
   }
-  window.mpDivChanged = () => fillDist($('mp-div').value, '', '');
-  window.mpDistChanged = () => fillThana($('mp-div').value, $('mp-dist').value, '');
-  function renderLines() {
-    const box = $('mp-lines'); if (!box) return;
-    box.innerHTML = MP.lines.map((l, i) => {
-      const p = (MP.products || []).find(x => x.name === l.product), low = p && l.price !== '' && Number(l.price) < p.sell;
-      return `<div class="mp-line ${low ? 'mp-low' : ''}" data-i="${i}"><select class="form-select" onchange="mpLine(${i},'product',this.value)">${prodOpts(l.product)}</select>
-      <div class="mp-l2"><input class="form-input" type="number" inputmode="numeric" min="1" step="1" value="${esc(l.qty)}" placeholder="পরিমাণ" onchange="mpLine(${i},'qty',this.value)" oninput="mpLine(${i},'qty',this.value,1)"><input class="form-input" type="number" inputmode="decimal" min="0" value="${esc(l.price)}" placeholder="একক দাম ৳" onchange="mpLine(${i},'price',this.value)" oninput="mpLine(${i},'price',this.value,1)">
-      ${MP.lines.length > 1 ? `<button type="button" class="btn" onclick="mpDelLine(${i})" aria-label="মুছুন">🗑</button>` : '<span></span>'}</div>
-      <div class="mp-warn mp-lw" ${low ? '' : 'hidden'}>${p ? '⚠️ ডিফল্ট দাম ' + tk(p.sell) + ' — এর কম দিলে মালিকের অনুমোদন লাগবে' : ''}</div>
-      ${p && p.stock <= 0 ? '<div class="mp-warn">স্টকে নেই (তবু অর্ডার জমা যাবে, মালিক দেখবেন)</div>' : ''}</div>`;
-    }).join('');
-  }
-  window.mpAddLine = () => { if (MP.lines.length >= 20) return; MP.lines.push({ product: '', qty: 1, price: '' }); renderLines(); mpTotals(); };
-  window.mpDelLine = i => { MP.lines.splice(i, 1); renderLines(); mpTotals(); };
-  window.mpLine = function (i, k, val, soft) {
-    const l = MP.lines[i]; if (!l) return; l[k] = val;
-    if (k === 'product') { const p = (MP.products || []).find(x => x.name === val); l.price = p ? p.sell : ''; }
-    if (k === 'product') renderLines(); else { const row = document.querySelector('#mp-lines .mp-line[data-i="' + i + '"]'); if (row) { const p = (MP.products || []).find(x => x.name === l.product), low = !!(p && l.price !== '' && Number(l.price) < p.sell); row.classList.toggle('mp-low', low); const w = row.querySelector('.mp-lw'); if (w) w.hidden = !low; } }
-    mpTotals();
-  };
-  function sums() { let s = 0; MP.lines.forEach(l => { s += (Number(l.qty) || 0) * (Number(l.price) || 0); }); const d = Number(($('mp-del') || {}).value) || 0, p = Number(($('mp-paid') || {}).value) || 0; return { s, d, p, g: s + d, due: s + d - p }; }
-  window.mpTotals = function () { const e = $('mp-tots'); if (!e) return; const t = sums(); e.innerHTML = `<div class="mp-tot"><span>প্রোডাক্ট মোট</span><b>${tk(t.s)}</b></div><div class="mp-tot"><span>ডেলিভারি সহ মোট</span><b>${tk(t.g)}</b></div><div class="mp-tot"><span>বাকি (COD/বাকি)</span><b>${tk(t.due)}</b></div>`; };
-  let phTimer = null;
-  window.mpPhoneChanged = function (now) {
-    const el = $('mp-phone'), st = $('mp-ph-st'); if (!el || !st) return; const d = el.value.replace(/[^\d]/g, '');
-    MP.chk = { state: '', phone: '' }; st.innerHTML = ''; clearTimeout(phTimer);
-    if (d.length < 11) return;
-    phTimer = setTimeout(async () => {
-      const r = await postToAPI({ action: 'myCustomerCheck', phone: el.value }); if ($('mp-phone') !== el) return;
-      if (!r || r.status !== 'success') { st.innerHTML = '<div class="mp-note bad">❌ ' + esc(msg(r)) + '</div>'; return; }
-      MP.chk = { state: r.state, phone: d };
-      const cls = r.state === 'BLOCKED' ? 'bad' : 'ok'; st.innerHTML = `<div class="mp-note ${cls}">${r.state === 'BLOCKED' ? '🚫' : r.state === 'MINE' ? '✅' : '🆕'} ${esc(r.message)}</div>`;
-      if (r.state === 'MINE' && r.prefill) { const n = $('mp-cname'), a = $('mp-addr'); if (n && !n.value) n.value = r.prefill.customer || ''; if (a && !a.value) a.value = r.prefill.address || ''; }
-    }, now ? 0 : 350);
-  };
-  function fail(m) { const e = $('mp-err'); if (e) { e.style.display = ''; e.textContent = '❌ ' + m; try { e.scrollIntoView({ block: 'nearest' }); } catch (x) {} } }
-  window.mpSubmit = async function () {
-    if (MP.busy) return; const e0 = $('mp-err'); if (e0) e0.style.display = 'none';
-    const g = id => ($(id) ? $(id).value.trim() : ''), phone = g('mp-phone').replace(/[^\d+]/g, '');
-    if (!/^(\+?88)?01[3-9]\d{8}$/.test(phone)) return fail('ফোন নম্বর ঠিক নয় (যেমন 01712345678)');
-    if (MP.chk.state === 'BLOCKED') return fail('এই কাস্টমার আপনার নয় — অর্ডার জমা দেওয়া যাবে না');
-    if (g('mp-cname').length < 2) return fail('কাস্টমারের নাম লিখুন');
-    if (g('mp-addr').length < 6) return fail('পূর্ণ ঠিকানা লিখুন');
+  async function smSubmit() {
+    if (MP.busy) return; const e0 = $('sm-err'); if (e0) e0.style.display = 'none';
+    const g = id => ($(id) ? String($(id).value || '').trim() : '');
+    const phone = (typeof _fixPhone === 'function' ? _fixPhone(g('order-phone')) : g('order-phone')).replace(/[^\d+]/g, '');
+    if (!/^(\+?88)?01[3-9]\d{8}$/.test(phone)) return smFail('ফোন নম্বর ঠিক নয় (যেমন 01712345678)');
+    if (MP.chk.state === 'BLOCKED') return smFail('এই কাস্টমার আপনার নয় — অর্ডার জমা দেওয়া যাবে না');
+    if (g('order-customer').length < 2) return smFail('কাস্টমারের নাম লিখুন');
+    if (g('order-address').length < 6) return smFail('পূর্ণ ঠিকানা লিখুন');
     const items = [];
-    for (const l of MP.lines) { if (!l.product) return fail('সব লাইনে প্রোডাক্ট বাছুন'); const q = Number(l.qty), p = Number(l.price); if (!(q >= 1) || Math.floor(q) !== q) return fail('পরিমাণ পূর্ণ সংখ্যা (১ বা বেশি) হতে হবে'); if (!(p >= 0) || l.price === '') return fail('প্রতি লাইনে দাম দিন'); items.push({ product: l.product, qty: q, price: p }); }
-    const t = sums(); if (t.p > t.g) return fail('অগ্রিম মোটের চেয়ে বেশি হতে পারে না');
-    const low = MP.lines.filter(l => { const p = (MP.products || []).find(x => x.name === l.product); return p && Number(l.price) < p.sell; });
-    const summary = `অর্ডার জমা দেবেন?\n\n${g('mp-cname')} · ${phone}\n` + items.map(i => `• ${i.product} ×${i.qty} @ ${tk(i.price)}`).join('\n') + `\n\nডেলিভারি সহ মোট ${tk(t.g)} · অগ্রিম ${tk(t.p)} · বাকি ${tk(t.due)}` + (low.length ? '\n\n⚠️ কিছু প্রোডাক্টের দাম ডিফল্টের কম — মালিকের অনুমোদন লাগবে।' : '');
-    if (!confirm(summary)) return;
-    MP.busy = true; const btn = $('mp-submit'); if (btn) { btn.disabled = true; btn.textContent = '⏳ জমা হচ্ছে…'; }
-    let r; try { r = await postToAPI({ action: 'myAddOrder', cid: MP.cid, phone, customer: g('mp-cname'), division: g('mp-div'), district: g('mp-dist'), thana: g('mp-than'), address: g('mp-addr'), items, delivery: Number(g('mp-del')) || 0, paid: Number(g('mp-paid')) || 0, payment: g('mp-pay'), notes: g('mp-notes') }); } finally { MP.busy = false; }
-    if (!r || r.status !== 'success') { if (btn) { btn.disabled = false; btn.textContent = '✅ অর্ডার জমা দিন'; } return fail(msg(r)); }
+    for (const it of (window._orderItems || [])) {
+      if (!it.product) continue; const q = Number(it.qty), pr = Number(it.price);
+      if (!(q >= 1) || Math.floor(q) !== q || q > 500) return smFail('"' + it.product + '"-এর পরিমাণ পূর্ণসংখ্যা (১–৫০০) হতে হবে');
+      if (!(pr >= 1)) return smFail('"' + it.product + '"-এর দাম দিন');
+      items.push({ product: it.product, qty: q, price: pr });
+    }
+    if (!items.length) return smFail('কমপক্ষে একটা প্রোডাক্ট বাছুন');
+    const sub = items.reduce((s, i) => s + i.qty * i.price, 0), del = Number(g('order-delivery')) || 0, paid = Number(g('order-paid')) || 0;
+    if (paid > sub + del) return smFail('অগ্রিম মোটের চেয়ে বেশি হতে পারে না');
+    MP.busy = true; const btn = document.querySelector('#modal-add-order .modal-footer .btn.primary'); if (btn) { btn.disabled = true; btn.textContent = '⏳ জমা হচ্ছে…'; }
+    let r; try { r = await postToAPI({ action: 'myAddOrder', cid: MP.cid || (MP.cid = newCid()), phone, customer: g('order-customer'), division: g('order-division'), district: g('district-select'), thana: g('thana-select'), address: g('order-address'), items, delivery: del, paid, payment: g('order-payment') || 'COD', notes: g('order-notes'), courier: g('order-courier'), description: g('order-description') }); } finally { MP.busy = false; }
+    if (!r || r.status !== 'success') { if (btn) { btn.disabled = false; btn.textContent = '✅ অর্ডার জমা দিন'; } return smFail(msg(r)); }
     try { showToast('✅ ' + (r.message || 'অর্ডার জমা হয়েছে'), 'success'); } catch (x) {}
-    MP.cid = ''; MP.lines = []; MP.chk = { state: '', phone: '' }; MP.orders = null; MP.customers = null; MP.products = null;
-    ['mp-phone', 'mp-cname', 'mp-addr', 'mp-del', 'mp-paid', 'mp-notes'].forEach(id => { const e = $(id); if (e) e.value = ''; });
+    MP.cid = ''; MP.chk = { state: '', phone: '' }; MP.orders = null; MP.customers = null; MP.products = null;
+    if (btn) btn.disabled = false;
+    closeModal('add-order'); resetOrderModal();
     await mpTab('orders');
-  };
+  }
   /* ── Owner: কাস্টমার-মালিকানা ── */
   const CO = { list: [], salesmen: [], lookup: null };
   window.coOpen = async function () { document.getElementById('modal-custown').classList.add('open'); const q = $('co-q'); if (q) q.value = ''; await coSearch(); };
